@@ -13,9 +13,112 @@ window.UniExplorer = {
     sortBy: 'rank'
   },
 
+  activePreset: 'all',
+
   init() {
     this.bindEvents();
     this.render();
+  },
+
+  filterByPreset(preset) {
+    this.activePreset = preset;
+    // Update active pill UI
+    document.querySelectorAll('.filter-pill-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.getAttribute('data-preset') === preset);
+    });
+
+    const countrySelect = document.getElementById('filter-country');
+    const typeSelect = document.getElementById('filter-type');
+    const eliteToggle = document.getElementById('filter-elite');
+    const tuitionSelect = document.getElementById('filter-tuition');
+
+    // Reset base filters
+    this.currentFilters.search = '';
+    const searchInput = document.getElementById('explorer-search');
+    if (searchInput) searchInput.value = '';
+
+    if (preset === 'all') {
+      this.currentFilters.country = 'all';
+      this.currentFilters.type = 'all';
+      this.currentFilters.eliteOnly = false;
+      this.currentFilters.maxTuition = 'all';
+    } else if (preset === 'australia') {
+      this.currentFilters.country = 'Australia';
+      this.currentFilters.type = 'all';
+      this.currentFilters.eliteOnly = false;
+      this.currentFilters.maxTuition = 'all';
+    } else if (preset === 'new-zealand') {
+      this.currentFilters.country = 'New Zealand';
+      this.currentFilters.type = 'all';
+      this.currentFilters.eliteOnly = false;
+      this.currentFilters.maxTuition = 'all';
+    } else if (preset === 'go8') {
+      this.currentFilters.country = 'Australia';
+      this.currentFilters.type = 'university';
+      this.currentFilters.eliteOnly = true;
+      this.currentFilters.maxTuition = 'all';
+    } else if (preset === 'nz8') {
+      this.currentFilters.country = 'New Zealand';
+      this.currentFilters.type = 'university';
+      this.currentFilters.eliteOnly = true;
+      this.currentFilters.maxTuition = 'all';
+    } else if (preset === 'budget') {
+      this.currentFilters.country = 'all';
+      this.currentFilters.type = 'all';
+      this.currentFilters.eliteOnly = false;
+      this.currentFilters.maxTuition = '35000';
+    } else if (preset === 'language') {
+      this.currentFilters.country = 'all';
+      this.currentFilters.type = 'language';
+      this.currentFilters.eliteOnly = false;
+      this.currentFilters.maxTuition = 'all';
+    }
+
+    if (countrySelect) countrySelect.value = this.currentFilters.country;
+    if (typeSelect) typeSelect.value = this.currentFilters.type;
+    if (eliteToggle) eliteToggle.checked = this.currentFilters.eliteOnly;
+    if (tuitionSelect) tuitionSelect.value = this.currentFilters.maxTuition;
+
+    this.render();
+    const grid = document.getElementById('university-grid');
+    if (grid) grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (window.App && window.App.showToast) {
+      window.App.showToast(`Applied preset: ${preset.replace('-', ' ').toUpperCase()}`);
+    }
+  },
+
+  filterByCountry(country) {
+    this.currentFilters.country = country;
+    this.currentFilters.search = '';
+    this.currentFilters.type = 'all';
+    this.currentFilters.eliteOnly = false;
+    this.currentFilters.maxTuition = 'all';
+
+    const searchInput = document.getElementById('explorer-search');
+    if (searchInput) searchInput.value = '';
+    const countrySelect = document.getElementById('filter-country');
+    const typeSelect = document.getElementById('filter-type');
+    const eliteToggle = document.getElementById('filter-elite');
+    const tuitionSelect = document.getElementById('filter-tuition');
+
+    if (countrySelect) countrySelect.value = country;
+    if (typeSelect) typeSelect.value = 'all';
+    if (eliteToggle) eliteToggle.checked = false;
+    if (tuitionSelect) tuitionSelect.value = 'all';
+
+    // Update preset pills if applicable
+    const targetPreset = country.toLowerCase() === 'australia' ? 'australia' : (country.toLowerCase() === 'new zealand' ? 'new-zealand' : 'all');
+    this.activePreset = targetPreset;
+    document.querySelectorAll('.filter-pill-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.getAttribute('data-preset') === targetPreset);
+    });
+
+    this.render();
+    const grid = document.getElementById('university-grid');
+    if (grid) grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (window.App && window.App.showToast) {
+      window.App.showToast(`Showing institutions in ${country}`);
+    }
   },
 
   filterByCity(city) {
@@ -24,7 +127,6 @@ window.UniExplorer = {
       searchInput.value = city;
       this.currentFilters.search = city.toLowerCase();
     }
-    // Reset other filters to show all results for this city
     this.currentFilters.country = 'all';
     this.currentFilters.type = 'all';
     this.currentFilters.eliteOnly = false;
@@ -40,10 +142,11 @@ window.UniExplorer = {
     if (tuitionSelect) tuitionSelect.value = 'all';
 
     this.render();
-    // Scroll to results
     const grid = document.getElementById('university-grid');
     if (grid) grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    App.showToast(`Showing institutions in ${city}`);
+    if (window.App && window.App.showToast) {
+      window.App.showToast(`Showing institutions in ${city}`);
+    }
   },
 
   bindEvents() {
@@ -86,7 +189,7 @@ window.UniExplorer = {
   },
 
   getFilteredData() {
-    let list = [...window.UniData.institutions];
+    let list = [...(window.UniData ? window.UniData.institutions : [])];
 
     // Search filter
     if (this.currentFilters.search) {
@@ -125,7 +228,6 @@ window.UniExplorer = {
     // Sorting
     list.sort((a, b) => {
       if (this.currentFilters.sortBy === 'rank') {
-        // Null ranks (language schools) go to end
         if (a.worldRank === null && b.worldRank === null) return 0;
         if (a.worldRank === null) return 1;
         if (b.worldRank === null) return -1;
@@ -150,15 +252,23 @@ window.UniExplorer = {
     const langCount = data.filter(d => d.type === 'language').length;
 
     if (countBadge) {
-      countBadge.textContent = `${data.length} Institutions (${uniCount} Universities, ${langCount} Language Schools)`;
+      countBadge.innerHTML = `
+        <span class="results-total-badge">${data.length} Institutions Found</span>
+        <span class="results-sub-badge">(${uniCount} Universities · ${langCount} English Academies)</span>
+      `;
     }
 
     if (data.length === 0) {
       grid.innerHTML = `
-        <div style="grid-column: 1 / -1; text-align: center; padding: 4rem 1rem;" class="glass-card">
-          <i data-lucide="search-x" style="width: 48px; height: 48px; color: var(--text-muted); margin-bottom: 1rem;"></i>
-          <h3 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 0.5rem;">No institutions match your search</h3>
-          <p style="color: var(--text-secondary); max-width: 450px; margin: 0 auto;">Try adjusting your filters or searching for a different term.</p>
+        <div class="empty-state-card" style="grid-column: 1 / -1;">
+          <div class="empty-state-icon-wrap">
+            <i data-lucide="compass" style="width: 44px; height: 44px;"></i>
+          </div>
+          <h3 class="empty-state-title">No Institutions Match Your Filters</h3>
+          <p class="empty-state-desc">Try resetting your search query or broadening your budget and country filters.</p>
+          <button class="btn btn-primary" onclick="UniExplorer.filterByPreset('all')">
+            <i data-lucide="refresh-cw" style="width: 15px; height: 15px;"></i> Reset All Filters
+          </button>
         </div>
       `;
       if (window.lucide) window.lucide.createIcons();
@@ -166,13 +276,15 @@ window.UniExplorer = {
     }
 
     grid.innerHTML = data.map(inst => {
-      const flag = inst.country === 'Australia' ? '🇦🇺' : '🇳🇿';
+      const flagEmoji = inst.country === 'Australia' ? '🇦🇺' : '🇳🇿';
       const currencySymbol = inst.tuitionCurrency;
       const isLanguage = inst.type === 'language';
       const typeIcon = isLanguage ? 'book-open' : 'graduation-cap';
 
       // Check if already in applications
-      const isTracked = window.UniDocuments.getApplications().some(a => a.institutionId === inst.id);
+      const isTracked = window.UniDocuments && window.UniDocuments.getApplications
+        ? window.UniDocuments.getApplications().some(a => a.institutionId === inst.id)
+        : false;
 
       const isCompared = window.UniCompare ? window.UniCompare.isSelected(inst.id) : false;
       const isFav = window.UniFavorites ? window.UniFavorites.isFavorite(inst.id) : false;
@@ -182,54 +294,134 @@ window.UniExplorer = {
         ? (inst.tuitionLocal >= 1000 ? (inst.tuitionLocal / 1000).toFixed(1) + 'k' : inst.tuitionLocal)
         : inst.tuitionLocal;
 
+      // Rank Ribbon Logic
+      let rankBadgeHtml = '';
+      if (inst.worldRank) {
+        if (inst.worldRank <= 20) {
+          rankBadgeHtml = `<div class="uni-rank-badge rank-top20"><i data-lucide="trophy" style="width: 12px; height: 12px;"></i> #${inst.worldRank} QS World</div>`;
+        } else if (inst.worldRank <= 50) {
+          rankBadgeHtml = `<div class="uni-rank-badge rank-top50"><i data-lucide="award" style="width: 12px; height: 12px;"></i> #${inst.worldRank} QS World</div>`;
+        } else {
+          rankBadgeHtml = `<div class="uni-rank-badge rank-standard">#${inst.worldRank} World Rank</div>`;
+        }
+      } else {
+        rankBadgeHtml = `<div class="uni-rank-badge rank-lang"><i data-lucide="award" style="width: 12px; height: 12px;"></i> Category 1 Academy</div>`;
+      }
+
+      // Tuition Tier Meter
+      let tuitionTierClass = 'tier-mid';
+      let tuitionTierLabel = 'Moderate';
+      if (!isLanguage) {
+        if (inst.tuitionLocal < 36000) {
+          tuitionTierClass = 'tier-value';
+          tuitionTierLabel = 'Value Tier';
+        } else if (inst.tuitionLocal > 46000) {
+          tuitionTierClass = 'tier-premium';
+          tuitionTierLabel = 'Premier Go8';
+        }
+      } else {
+        tuitionTierClass = 'tier-lang';
+        tuitionTierLabel = 'Intensive Weekly';
+      }
+
       return `
-        <div class="glass-card uni-card">
+        <article class="uni-card">
+          <!-- Card Header Image & Overlay -->
           <div class="uni-card-header">
-            <img src="${inst.image}" alt="${inst.name}" class="uni-card-img" />
+            <img src="${inst.image}" alt="${inst.name}" class="uni-card-img" loading="lazy" onerror="this.src='assets/images/campus_sydney.png'" />
             <div class="uni-card-overlay"></div>
-            <div class="compare-checkbox ${isCompared ? 'active' : ''}" data-inst-id="${inst.id}" onclick="event.stopPropagation(); UniCompare.toggle('${inst.id}'); UniExplorer.render();" title="Add to comparison">
-              ${isCompared ? '<i data-lucide="check" style="width: 14px; height: 14px;"></i>' : ''}
+
+            <!-- Floating Top Badges -->
+            <div class="uni-card-top-badges">
+              ${rankBadgeHtml}
+              ${inst.isElite && inst.eliteGroup ? `
+                <div class="go8-badge">
+                  <i data-lucide="shield-check" style="width: 12px; height: 12px;"></i>
+                  ${inst.eliteGroup}
+                </div>
+              ` : ''}
             </div>
-            <button class="favorite-btn ${isFav ? 'active' : ''}" onclick="event.stopPropagation(); UniFavorites.toggle('${inst.id}'); UniExplorer.render();" title="${isFav ? 'Remove from saved' : 'Save institution'}">
-              <i data-lucide="heart" style="width: 16px; height: 16px; ${isFav ? 'fill: currentColor;' : ''}"></i>
-            </button>
-            ${inst.worldRank ? `<div class="uni-rank-badge">#${inst.worldRank}</div>` : `<div class="uni-rank-badge"><i data-lucide="${typeIcon}" style="width: 11px; height: 11px;"></i> ${isLanguage ? 'Language' : 'University'}</div>`}
-            ${inst.isElite && inst.eliteGroup ? `<div class="go8-badge"><i data-lucide="award" style="width: 11px; height: 11px;"></i> ${inst.eliteGroup}</div>` : ''}
+
+            <!-- Floating Top Actions (Compare + Favorite) -->
+            <div class="uni-card-top-actions">
+              <button class="favorite-btn ${isFav ? 'active' : ''}" 
+                      onclick="event.stopPropagation(); UniFavorites.toggle('${inst.id}'); UniExplorer.render();" 
+                      title="${isFav ? 'Remove from saved' : 'Save institution'}"
+                      aria-label="Save institution">
+                <i data-lucide="heart" style="width: 16px; height: 16px; ${isFav ? 'fill: currentColor;' : ''}"></i>
+              </button>
+              <div class="compare-checkbox ${isCompared ? 'active' : ''}" 
+                   data-inst-id="${inst.id}" 
+                   onclick="event.stopPropagation(); UniCompare.toggle('${inst.id}'); UniExplorer.render();" 
+                   title="Add to comparison"
+                   aria-label="Add to comparison">
+                <i data-lucide="${isCompared ? 'check' : 'columns'}" style="width: 14px; height: 14px;"></i>
+              </div>
+            </div>
+
+            <!-- Bottom of Image: Country & City Pill -->
+            <div class="uni-header-bottom-pill">
+              <span class="flag-icon">${flagEmoji}</span>
+              <span class="location-text">${inst.city}, ${inst.country}</span>
+            </div>
           </div>
 
-          <div class="uni-title-row">
-            <div class="uni-name">${inst.shortName}</div>
+          <!-- Body Content -->
+          <div class="uni-card-body">
+            <div class="uni-title-row">
+              <h3 class="uni-name" title="${inst.name}">${inst.shortName}</h3>
+              <span class="uni-cricos-tag">${inst.providerCode}</span>
+            </div>
+
+            <p class="uni-card-desc-snippet">${inst.description.slice(0, 95)}...</p>
+
+            <!-- Metrics Highlight Row -->
+            <div class="uni-metrics-strip">
+              <div class="uni-metric-item">
+                <span class="m-val">${currencySymbol} $${tuitionFormatted}</span>
+                <span class="m-lbl">${isLanguage ? 'per week' : 'per year'}</span>
+              </div>
+              <div class="uni-metric-item">
+                <span class="m-val">${!isLanguage ? `IELTS ${inst.minIelts || '6.5'}` : `${inst.programs.length} Levels`}</span>
+                <span class="m-lbl">${!isLanguage ? 'min requirement' : 'courses offered'}</span>
+              </div>
+              <div class="uni-metric-item">
+                <span class="m-val">${inst.acceptanceRate || 75}%</span>
+                <span class="m-lbl">acceptance</span>
+              </div>
+            </div>
+
+            <!-- Tuition Meter Graphic -->
+            <div class="tuition-meter-wrap">
+              <div class="meter-label-row">
+                <span>Tuition Band</span>
+                <span class="tier-tag ${tuitionTierClass}">${tuitionTierLabel}</span>
+              </div>
+              <div class="meter-track">
+                <div class="meter-fill ${tuitionTierClass}"></div>
+              </div>
+            </div>
+
+            <!-- Program Highlight Tags -->
+            <div class="uni-tags">
+              ${inst.programs.slice(0, 3).map(p => `<span class="tag tag-program">${p}</span>`).join('')}
+              ${inst.programs.length > 3 ? `<span class="tag tag-more">+${inst.programs.length - 3}</span>` : ''}
+            </div>
           </div>
 
-          <div class="uni-location">
-            <span style="font-size: 1em;">${flag}</span>
-            <span>${inst.city}, ${inst.country}</span>
-          </div>
-
-          <div style="padding: 0 1.25rem 0.75rem; display: flex; gap: 0.75rem; align-items: baseline; flex-wrap: wrap;">
-            <span style="font-family: var(--font-heading); font-weight: 800; font-size: 1rem; color: var(--accent-primary);">${currencySymbol} $${tuitionFormatted}</span>
-            <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 500;">${isLanguage ? '/ week' : '/ year'}</span>
-            ${!isLanguage && inst.minIelts ? `<span style="font-size: 0.75rem; color: var(--text-secondary); font-weight: 600; margin-left: auto;">IELTS ${inst.minIelts}+</span>` : ''}
-            ${isLanguage ? `<span style="font-size: 0.75rem; color: var(--text-secondary); font-weight: 600; margin-left: auto;">${inst.programs.length} programs</span>` : ''}
-          </div>
-
-          <div class="uni-tags">
-            <span class="tag tag-cyan">${inst.providerCode}</span>
-            ${inst.tags.slice(0, 1).map(t => `<span class="tag tag-purple">${t}</span>`).join('')}
-          </div>
-
+          <!-- Card Footer Actions -->
           <div class="uni-footer">
-            <button class="btn btn-secondary btn-sm" onclick="UniExplorer.showModal('${inst.id}')" style="flex: 1;">
-              Details
+            <button class="btn btn-secondary btn-sm" onclick="UniExplorer.showModal('${inst.id}')">
+              <i data-lucide="info" style="width: 14px; height: 14px;"></i> Details
             </button>
-            <button class="btn ${isTracked ? 'btn-secondary' : 'btn-primary'} btn-sm" 
+            <button class="btn ${isTracked ? 'btn-applied' : 'btn-primary'} btn-sm" 
                     onclick="UniExplorer.applyViaUnipath('${inst.id}')"
-                    ${isTracked ? 'disabled style="opacity: 0.5;"' : ''}>
-              <i data-lucide="${isTracked ? 'check' : 'plus'}" style="width: 13px; height: 13px;"></i>
-              ${isTracked ? 'Added' : 'Apply'}
+                    ${isTracked ? 'disabled' : ''}>
+              <i data-lucide="${isTracked ? 'check-circle-2' : 'folder-plus'}" style="width: 14px; height: 14px;"></i>
+              ${isTracked ? 'Added to Dossier' : 'Apply via UniPath'}
             </button>
           </div>
-        </div>
+        </article>
       `;
     }).join('');
 
@@ -237,141 +429,167 @@ window.UniExplorer = {
   },
 
   applyViaUnipath(institutionId) {
-    const added = window.UniDocuments.addApplication(institutionId);
-    if (added) {
-      this.render(); // Refresh to show "Added" state
+    if (window.UniDocuments && window.UniDocuments.addApplication) {
+      const added = window.UniDocuments.addApplication(institutionId);
+      if (added) {
+        this.render();
+      }
     }
   },
 
   showModal(instId) {
-    const inst = window.UniData.institutions.find(i => i.id === instId);
+    const inst = window.UniData ? window.UniData.institutions.find(i => i.id === instId) : null;
     if (!inst) return;
 
     const overlay = document.getElementById('uni-modal-overlay');
     const container = document.getElementById('uni-modal-content');
     if (!overlay || !container) return;
 
-    const flag = inst.country === 'Australia' ? '🇦🇺' : '🇳🇿';
+    const flagEmoji = inst.country === 'Australia' ? '🇦🇺' : '🇳🇿';
     const isLanguage = inst.type === 'language';
-    const isTracked = window.UniDocuments.getApplications().some(a => a.institutionId === inst.id);
+    const isTracked = window.UniDocuments && window.UniDocuments.getApplications
+      ? window.UniDocuments.getApplications().some(a => a.institutionId === inst.id)
+      : false;
 
     container.innerHTML = `
-      <button class="modal-close" onclick="UniExplorer.closeModal()">
+      <button class="modal-close" onclick="UniExplorer.closeModal()" aria-label="Close modal">
         <i data-lucide="x" style="width: 18px; height: 18px;"></i>
       </button>
 
-      <div style="display: flex; gap: 1.5rem; align-items: flex-start; margin-bottom: 1.5rem;">
-        <img src="${inst.image}" alt="${inst.name}" style="width: 100px; height: 100px; border-radius: var(--radius-md); object-fit: cover; border: 1px solid var(--border-active);" />
-        <div>
-          <div style="display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.35rem; flex-wrap: wrap;">
-            ${inst.isElite && inst.eliteGroup ? `<span class="tag tag-purple"><i data-lucide="award" style="width: 12px; height: 12px;"></i> ${inst.eliteGroup}</span>` : ''}
-            <span class="tag tag-cyan">${inst.providerCode}</span>
-            ${inst.worldRank ? `<span class="tag tag-gold">Global Rank #${inst.worldRank}</span>` : ''}
-            <span class="tag" style="background: #e0f2fe; color: #0284c7;">${flag} ${inst.country}</span>
+      <!-- Modal Visual Header -->
+      <div class="modal-hero-header">
+        <img src="${inst.image}" alt="${inst.name}" class="modal-hero-img" onerror="this.src='assets/images/campus_sydney.png'" />
+        <div class="modal-hero-scrim"></div>
+        <div class="modal-hero-info">
+          <div class="modal-badges-row">
+            <span class="tag tag-country">${flagEmoji} ${inst.country}</span>
+            <span class="tag tag-code">${inst.providerCode}</span>
+            ${inst.worldRank ? `<span class="tag tag-gold"><i data-lucide="trophy" style="width: 12px; height: 12px;"></i> World #${inst.worldRank}</span>` : ''}
+            ${inst.isElite && inst.eliteGroup ? `<span class="tag tag-elite"><i data-lucide="shield-check" style="width: 12px; height: 12px;"></i> ${inst.eliteGroup}</span>` : ''}
           </div>
-          <h2 style="font-size: 1.6rem; font-weight: 900; line-height: 1.2; margin-bottom: 0.4rem; color: var(--text-primary);">${inst.name}</h2>
-          <div style="display: flex; align-items: center; gap: 0.5rem; color: var(--text-secondary); font-size: 0.9rem;">
-            <i data-lucide="map-pin" style="width: 16px; height: 16px; color: var(--accent-cyan);"></i> ${inst.city}${inst.state ? `, ${inst.state}` : ''}, ${inst.country}
-          </div>
-        </div>
-      </div>
-
-      <p style="color: var(--text-secondary); font-size: 0.95rem; margin-bottom: 1.5rem; line-height: 1.6;">${inst.description}</p>
-
-      <!-- Stats Row -->
-      <div class="uni-stats-grid" style="grid-template-columns: repeat(4, 1fr); margin-bottom: 1.5rem; padding: 1rem;">
-        ${!isLanguage ? `
-          <div class="uni-mini-stat">
-            <span class="mini-val" style="color: var(--accent-cyan);">${inst.atarEquivalent || 'N/A'}+</span>
-            <span class="mini-lbl">Min ATAR</span>
-          </div>
-        ` : `
-          <div class="uni-mini-stat">
-            <span class="mini-val" style="color: var(--accent-cyan);">${inst.minIelts || 'Any'}</span>
-            <span class="mini-lbl">Min IELTS</span>
-          </div>
-        `}
-        <div class="uni-mini-stat">
-          <span class="mini-val">${inst.tuitionCurrency} $${typeof inst.tuitionLocal === 'number' && inst.tuitionLocal >= 1000 ? inst.tuitionLocal.toLocaleString() : inst.tuitionLocal}</span>
-          <span class="mini-lbl">${isLanguage ? 'Per Week' : 'Annual Tuition'}</span>
-        </div>
-        <div class="uni-mini-stat">
-          <span class="mini-val">${inst.minIelts || 'Any'}</span>
-          <span class="mini-lbl">IELTS Req.</span>
-        </div>
-        <div class="uni-mini-stat">
-          <span class="mini-val">${inst.acceptanceRate}%</span>
-          <span class="mini-lbl">Accept Rate</span>
-        </div>
-      </div>
-
-      <!-- Intakes & Portal -->
-      <div style="background: rgba(255, 183, 3, 0.08); border: 1px solid rgba(255, 183, 3, 0.3); border-radius: var(--radius-sm); padding: 1rem; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 1rem;">
-        <i data-lucide="calendar" style="width: 28px; height: 28px; color: var(--accent-amber); flex-shrink: 0;"></i>
-        <div>
-          <div style="font-weight: 700; font-size: 0.9rem; color: var(--accent-amber);">Intakes & Application Details</div>
-          <div style="font-size: 0.85rem; color: var(--text-secondary);">
-            ${inst.intakes.map(i => `• <strong>${i}</strong>`).join('<br/>')}
-            ${inst.applicationPortal ? `<br/>• <strong>Portal</strong>: ${inst.applicationPortal.portalName} (${inst.applicationPortal.fee})` : ''}
+          <h2 class="modal-uni-title">${inst.name}</h2>
+          <div class="modal-uni-subtitle">
+            <i data-lucide="map-pin" style="width: 15px; height: 15px;"></i>
+            ${inst.city}${inst.state ? `, ${inst.state}` : ''}, ${inst.country}
           </div>
         </div>
       </div>
 
-      <!-- Programs -->
-      <h4 style="font-size: 1rem; font-weight: 800; margin-bottom: 0.65rem; display: flex; align-items: center; gap: 0.5rem;">
-        <i data-lucide="layers" style="width: 18px; height: 18px; color: var(--accent-cyan);"></i> Available Programs
-      </h4>
-      <div style="display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 1.5rem;">
-        ${inst.programs.map(p => `<span class="tag tag-purple">${p}</span>`).join('')}
+      <div class="modal-body-scroll">
+        <p class="modal-uni-desc">${inst.description}</p>
+
+        <!-- Key Metrics Strip -->
+        <div class="modal-stats-grid">
+          ${!isLanguage ? `
+            <div class="modal-stat-box">
+              <span class="ms-val">${inst.atarEquivalent || 'N/A'}+</span>
+              <span class="ms-lbl">Min ATAR Equivalent</span>
+            </div>
+          ` : `
+            <div class="modal-stat-box">
+              <span class="ms-val">${inst.minIelts || 'Any'}</span>
+              <span class="ms-lbl">Entry Level</span>
+            </div>
+          `}
+          <div class="modal-stat-box">
+            <span class="ms-val">${inst.tuitionCurrency} $${typeof inst.tuitionLocal === 'number' && inst.tuitionLocal >= 1000 ? inst.tuitionLocal.toLocaleString() : inst.tuitionLocal}</span>
+            <span class="ms-lbl">${isLanguage ? 'Weekly Tuition' : 'Annual Tuition'}</span>
+          </div>
+          <div class="modal-stat-box">
+            <span class="ms-val">${inst.minIelts || '6.5'}</span>
+            <span class="ms-lbl">IELTS Requirement</span>
+          </div>
+          <div class="modal-stat-box">
+            <span class="ms-val">${inst.acceptanceRate || 75}%</span>
+            <span class="ms-lbl">Acceptance Rate</span>
+          </div>
+        </div>
+
+        <!-- Intake & Application Portal Banner -->
+        <div class="modal-intake-card">
+          <div class="intake-icon-wrap">
+            <i data-lucide="calendar" style="width: 24px; height: 24px;"></i>
+          </div>
+          <div class="intake-details">
+            <div class="intake-title">Intakes & Application Deadlines</div>
+            <div class="intake-text">
+              Key Enrolment Periods: <strong>${inst.intakes.join(' · ')}</strong>
+              ${inst.applicationPortal ? `<br/>Direct Admissions: <strong>${inst.applicationPortal.portalName}</strong> (Application Fee: ${inst.applicationPortal.fee})` : ''}
+            </div>
+          </div>
+        </div>
+
+        <!-- Programs -->
+        <div class="modal-section-block">
+          <h4 class="modal-sec-title">
+            <i data-lucide="layers" style="width: 18px; height: 18px;"></i>
+            Featured Study Programs & Degrees
+          </h4>
+          <div class="modal-tags-list">
+            ${inst.programs.map(p => `<span class="tag tag-program">${p}</span>`).join('')}
+          </div>
+        </div>
+
+        ${!isLanguage && inst.academicRequirements ? `
+          <!-- Academic Requirements Grid -->
+          <div class="modal-section-block">
+            <h4 class="modal-sec-title">
+              <i data-lucide="graduation-cap" style="width: 18px; height: 18px;"></i>
+              Academic Entry Score Benchmarks
+            </h4>
+            <div class="req-scores-grid">
+              <div class="req-score-item"><span>ATAR:</span> <strong>${inst.academicRequirements.atar}</strong></div>
+              <div class="req-score-item"><span>IB Diploma:</span> <strong>${inst.academicRequirements.ib}</strong></div>
+              <div class="req-score-item"><span>A-Levels:</span> <strong>${inst.academicRequirements.aLevels}</strong></div>
+              <div class="req-score-item"><span>SAT / ACT:</span> <strong>${inst.academicRequirements.sat}</strong></div>
+              <div class="req-score-item"><span>CBSE / India:</span> <strong>${inst.academicRequirements.cbse}</strong></div>
+            </div>
+          </div>
+        ` : ''}
+
+        ${inst.englishRequirements ? `
+          <!-- English Language Requirements -->
+          <div class="modal-section-block">
+            <h4 class="modal-sec-title">
+              <i data-lucide="languages" style="width: 18px; height: 18px;"></i>
+              English Language Testing Standards
+            </h4>
+            <div class="english-req-box">
+              <div class="english-grid">
+                <div><strong>IELTS Academic:</strong> ${inst.englishRequirements.ielts}</div>
+                <div><strong>PTE Academic:</strong> ${inst.englishRequirements.pte}</div>
+                <div><strong>TOEFL iBT:</strong> ${inst.englishRequirements.toefl}</div>
+                <div><strong>Cambridge C1/C2:</strong> ${inst.englishRequirements.cambridge}</div>
+              </div>
+              ${inst.englishRequirements.notes ? `<div class="english-notes">💡 ${inst.englishRequirements.notes}</div>` : ''}
+            </div>
+          </div>
+        ` : ''}
+
+        <!-- Required Documents Checklist -->
+        <div class="modal-section-block">
+          <h4 class="modal-sec-title">
+            <i data-lucide="folder-check" style="width: 18px; height: 18px;"></i>
+            Required Dossier Documents
+          </h4>
+          <ul class="modal-docs-checklist">
+            ${inst.requiredDocuments.map(doc => `
+              <li class="doc-chk-item ${doc.required ? 'required' : 'optional'}">
+                <i data-lucide="${doc.required ? 'check-circle-2' : 'circle'}" style="width: 16px; height: 16px;"></i>
+                <span class="doc-lbl">${doc.label}</span>
+                <span class="doc-badge">${doc.required ? 'Mandatory' : 'Optional'}</span>
+              </li>
+            `).join('')}
+          </ul>
+        </div>
       </div>
 
-      ${!isLanguage && inst.academicRequirements ? `
-        <!-- Academic Requirements -->
-        <h4 style="font-size: 1rem; font-weight: 800; margin-bottom: 0.65rem; display: flex; align-items: center; gap: 0.5rem;">
-          <i data-lucide="graduation-cap" style="width: 18px; height: 18px; color: var(--accent-cyan);"></i> Academic Entry Requirements
-        </h4>
-        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.6rem; margin-bottom: 1.5rem; background: var(--bg-card); padding: 1rem; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);">
-          <div><strong>ATAR:</strong> ${inst.academicRequirements.atar}</div>
-          <div><strong>IB Diploma:</strong> ${inst.academicRequirements.ib}</div>
-          <div><strong>A-Levels:</strong> ${inst.academicRequirements.aLevels}</div>
-          <div><strong>SAT / ACT:</strong> ${inst.academicRequirements.sat}</div>
-          <div><strong>CBSE:</strong> ${inst.academicRequirements.cbse}</div>
-        </div>
-      ` : ''}
-
-      ${inst.englishRequirements ? `
-        <!-- English Requirements -->
-        <h4 style="font-size: 1rem; font-weight: 800; margin-bottom: 0.65rem; display: flex; align-items: center; gap: 0.5rem;">
-          <i data-lucide="languages" style="width: 18px; height: 18px; color: var(--accent-cyan);"></i> English Language Requirements
-        </h4>
-        <div style="background: var(--bg-card); padding: 1rem; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); margin-bottom: 1.5rem; font-size: 0.9rem; line-height: 1.6;">
-          <div>• <strong>IELTS:</strong> ${inst.englishRequirements.ielts}</div>
-          <div>• <strong>PTE:</strong> ${inst.englishRequirements.pte}</div>
-          <div>• <strong>TOEFL:</strong> ${inst.englishRequirements.toefl}</div>
-          <div>• <strong>Cambridge:</strong> ${inst.englishRequirements.cambridge}</div>
-          ${inst.englishRequirements.notes ? `<div style="margin-top: 0.5rem; color: var(--accent-amber); font-size: 0.85rem;">* ${inst.englishRequirements.notes}</div>` : ''}
-        </div>
-      ` : ''}
-
-      <!-- Required Documents -->
-      <h4 style="font-size: 1rem; font-weight: 800; margin-bottom: 0.65rem; display: flex; align-items: center; gap: 0.5rem;">
-        <i data-lucide="file-check" style="width: 18px; height: 18px; color: var(--accent-cyan);"></i> Required Documents
-      </h4>
-      <ul style="list-style: none; display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1.75rem; background: var(--bg-card); padding: 1rem; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);">
-        ${inst.requiredDocuments.map(doc => `
-          <li style="display: flex; align-items: flex-start; gap: 0.6rem; font-size: 0.9rem; color: var(--text-secondary);">
-            <i data-lucide="${doc.required ? 'check-circle-2' : 'circle'}" style="width: 16px; height: 16px; color: ${doc.required ? 'var(--accent-cyan)' : 'var(--text-muted)'}; flex-shrink: 0; margin-top: 2px;"></i>
-            <span>${doc.label} ${!doc.required ? '<em style="color: var(--text-muted);">(Optional)</em>' : ''}</span>
-          </li>
-        `).join('')}
-      </ul>
-
-      <!-- Action Buttons -->
-      <div style="display: flex; gap: 1rem; justify-content: flex-end;">
+      <!-- Footer Actions -->
+      <div class="modal-footer-bar">
         <button class="btn btn-secondary" onclick="UniExplorer.closeModal()">Close</button>
-        <button class="btn btn-primary" onclick="UniExplorer.applyFromModal('${inst.id}')" ${isTracked ? 'disabled style="opacity: 0.6;"' : ''}>
+        <button class="btn btn-primary" onclick="UniExplorer.applyFromModal('${inst.id}')" ${isTracked ? 'disabled' : ''}>
           <i data-lucide="${isTracked ? 'check-circle-2' : 'folder-plus'}" style="width: 16px; height: 16px;"></i>
-          ${isTracked ? 'Already in Applications' : 'Apply via UniPath'}
+          ${isTracked ? 'Already in Applications' : 'Add to My Applications'}
         </button>
       </div>
     `;
@@ -381,11 +599,15 @@ window.UniExplorer = {
   },
 
   applyFromModal(institutionId) {
-    const added = window.UniDocuments.addApplication(institutionId);
-    if (added) {
-      this.closeModal();
-      this.render();
-      App.switchTab('applications');
+    if (window.UniDocuments && window.UniDocuments.addApplication) {
+      const added = window.UniDocuments.addApplication(institutionId);
+      if (added) {
+        this.closeModal();
+        this.render();
+        if (window.App && window.App.switchTab) {
+          window.App.switchTab('applications');
+        }
+      }
     }
   },
 

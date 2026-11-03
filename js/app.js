@@ -231,7 +231,7 @@ window.App = {
 
   // ═══════════════ DARK MODE & COLOR THEMES ═══════════════
   loadTheme() {
-    const savedTheme = localStorage.getItem('unipath_theme') || 'dark';
+    const savedTheme = localStorage.getItem('unipath_theme') || 'light';
     document.documentElement.setAttribute('data-theme', savedTheme);
   },
 

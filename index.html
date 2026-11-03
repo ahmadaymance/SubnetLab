@@ -1,26 +1,25 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>UniPath — Australia & New Zealand University, Language School Admissions Portal</title>
-  <meta name="description" content="Browse universities and language schools in Australia & New Zealand. Check requirements, upload documents, and prepare your application package." />
+  <title>UniPath — Australia & New Zealand Higher Education & Admissions Portal</title>
+  <meta name="description" content="Official admissions portal for Australia and New Zealand universities and English language academies. Compare entry criteria, check ATAR benchmarks, assemble application dossiers, and file visas." />
 
-  <!-- Prevent theme flash -->
+  <!-- Prevent theme flash & default to eye-friendly light mode -->
   <script>
     (function() {
-      const t = localStorage.getItem('unipath_theme');
-      if (t) document.documentElement.setAttribute('data-theme', t);
-      else document.documentElement.setAttribute('data-theme', 'dark');
-      const c = localStorage.getItem('unipath_color_theme');
-      if (c) document.documentElement.setAttribute('data-color-theme', c);
+      const t = localStorage.getItem('unipath_theme') || 'light';
+      document.documentElement.setAttribute('data-theme', t);
+      const c = localStorage.getItem('unipath_color_theme') || 'oceanic';
+      document.documentElement.setAttribute('data-color-theme', c);
     })();
   </script>
 
-  <!-- Google Fonts -->
+  <!-- Google Fonts: Plus Jakarta Sans + Outfit + Fraunces -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,600&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet" />
 
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -29,21 +28,20 @@
   <link rel="stylesheet" href="css/main.css" />
   <link rel="stylesheet" href="css/components.css" />
   <link rel="stylesheet" href="css/applications.css" />
-  <link rel="stylesheet" href="css/kanban.css" />
   <link rel="stylesheet" href="css/responsive.css" />
 </head>
 <body>
 
   <div class="app-layout">
 
-    <!-- ═══════════════ SIDEBAR NAVIGATION ═══════════════ -->
+    <!-- ─── SIDEBAR NAVIGATION ─── -->
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-header">
-        <a href="#" class="sidebar-brand">
+        <a href="#" class="sidebar-brand" aria-label="UniPath Home">
           <div class="sidebar-brand-icon">
-            <i data-lucide="graduation-cap" style="width: 20px; height: 20px;"></i>
+            <i data-lucide="graduation-cap" style="width: 22px; height: 22px;"></i>
           </div>
-          <span class="sidebar-brand-text">Uni<span>Path</span></span>
+          <span class="sidebar-brand-text">Uni<span>Path</span><span class="sidebar-brand-badge">AU/NZ</span></span>
         </a>
         <button class="sidebar-collapse-btn" id="sidebar-collapse-btn" aria-label="Collapse sidebar">
           <i data-lucide="panel-left-close" style="width: 18px; height: 18px;"></i>
@@ -52,7 +50,7 @@
 
       <nav class="sidebar-nav" id="sidebar-nav">
         <div class="sidebar-nav-group">
-          <span class="sidebar-nav-label">Navigate</span>
+          <span class="sidebar-nav-label">Admissions Pipeline</span>
           <button class="sidebar-nav-item active" data-tab="explorer">
             <div class="sidebar-nav-icon"><i data-lucide="compass" style="width: 18px; height: 18px;"></i></div>
             <span class="sidebar-nav-text">Institutions</span>
@@ -72,14 +70,14 @@
         </div>
 
         <div class="sidebar-nav-group">
-          <span class="sidebar-nav-label">Resources</span>
+          <span class="sidebar-nav-label">Student Tools & Grants</span>
           <button class="sidebar-nav-item" data-tab="scholarships">
             <div class="sidebar-nav-icon"><i data-lucide="award" style="width: 18px; height: 18px;"></i></div>
             <span class="sidebar-nav-text">Scholarships</span>
           </button>
           <button class="sidebar-nav-item" data-tab="tools">
             <div class="sidebar-nav-icon"><i data-lucide="wrench" style="width: 18px; height: 18px;"></i></div>
-            <span class="sidebar-nav-text">Tools</span>
+            <span class="sidebar-nav-text">Visa & Tools</span>
           </button>
           <button class="sidebar-nav-item" data-tab="essays">
             <div class="sidebar-nav-icon"><i data-lucide="file-text" style="width: 18px; height: 18px;"></i></div>
@@ -93,7 +91,7 @@
       </nav>
 
       <div class="sidebar-footer">
-        <button class="sidebar-nav-item sidebar-theme-btn" onclick="App.toggleTheme()">
+        <button class="sidebar-nav-item sidebar-theme-btn" onclick="App.toggleTheme()" title="Switch Light / Dark Theme">
           <div class="sidebar-nav-icon">
             <i data-lucide="sun" class="icon-sun" style="width: 18px; height: 18px;"></i>
             <i data-lucide="moon" class="icon-moon" style="width: 18px; height: 18px;"></i>
@@ -102,7 +100,7 @@
         </button>
         <a href="candidate-console/index.html" class="sidebar-nav-item" style="text-decoration: none;">
           <div class="sidebar-nav-icon"><i data-lucide="terminal" style="width: 18px; height: 18px;"></i></div>
-          <span class="sidebar-nav-text">Console</span>
+          <span class="sidebar-nav-text">Candidate Console</span>
         </a>
       </div>
     </aside>
@@ -110,7 +108,7 @@
     <!-- Mobile sidebar overlay -->
     <div class="sidebar-overlay" id="sidebar-overlay"></div>
 
-    <!-- ═══════════════ MAIN WRAPPER ═══════════════ -->
+    <!-- ─── MAIN CONTENT WRAPPER ─── -->
     <div class="main-wrapper">
 
       <!-- Top Bar -->
@@ -120,36 +118,39 @@
             <i data-lucide="menu" style="width: 20px; height: 20px;"></i>
           </button>
           <div class="topbar-breadcrumb" id="topbar-breadcrumb">
-            <span class="topbar-breadcrumb-icon"><i data-lucide="compass" style="width: 16px; height: 16px;"></i></span>
+            <span class="topbar-breadcrumb-icon"><i data-lucide="compass" style="width: 18px; height: 18px;"></i></span>
             <span class="topbar-breadcrumb-text">Institutions</span>
           </div>
         </div>
 
         <div class="topbar-right">
-          <!-- Search -->
+          <!-- Search / Command Palette -->
           <button class="topbar-action-btn" onclick="App.openCommandPalette()" aria-label="Search" title="Search (Ctrl+K)">
-            <i data-lucide="search" style="width: 18px; height: 18px;"></i>
+            <i data-lucide="search" style="width: 16px; height: 16px;"></i>
+            <span>Search</span>
             <span class="topbar-search-hint">
-              <kbd>⌘K</kbd>
+              <kbd>Ctrl+K</kbd>
             </span>
           </button>
 
           <!-- Notifications -->
           <div style="position: relative;">
-            <button class="topbar-action-btn notif-bell" id="notif-bell" aria-label="Notifications">
+            <button class="topbar-action-btn notif-bell" id="notif-bell" aria-label="Notifications" title="Intake Deadlines">
               <i data-lucide="bell" style="width: 18px; height: 18px;"></i>
               <span class="notif-badge" id="notif-badge">0</span>
             </button>
             <div class="notif-dropdown" id="notif-dropdown">
               <div class="notif-dropdown-header">
-                <i data-lucide="clock" style="width: 16px; height: 16px; color: var(--accent-warning);"></i>
-                Upcoming Deadlines
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                  <i data-lucide="clock" style="width: 16px; height: 16px; color: var(--accent-warning);"></i>
+                  <span>Upcoming Deadlines</span>
+                </div>
               </div>
               <div id="notif-list"></div>
             </div>
           </div>
 
-          <!-- Color Theme -->
+          <!-- Color Theme Palette -->
           <div style="position: relative;">
             <button class="topbar-action-btn" id="theme-palette-btn" aria-label="Choose color theme" title="Color Themes">
               <i data-lucide="palette" style="width: 18px; height: 18px;"></i>
@@ -158,24 +159,24 @@
               <div class="theme-palette-header">
                 <div style="display: flex; align-items: center; gap: 0.5rem;">
                   <i data-lucide="palette" style="width: 15px; height: 15px; color: var(--accent-primary);"></i>
-                  <span>Theme Palette</span>
+                  <span>Theme Studio</span>
                 </div>
-                <button onclick="App.openThemeModal()" style="background: none; border: none; font-size: 0.72rem; color: var(--accent-primary); cursor: pointer; font-weight: 700; text-decoration: underline;">Full Grid</button>
+                <button onclick="App.openThemeModal()" style="background: none; border: none; font-size: 0.72rem; color: var(--brand); cursor: pointer; font-weight: 700; text-decoration: underline;">Full Grid</button>
               </div>
               <div class="theme-palette-list" id="theme-palette-list">
                 <button class="theme-option-btn" data-theme-id="oceanic" onclick="App.setColorTheme('oceanic')">
                   <div class="theme-option-main">
-                    <div class="theme-swatch-circle" style="--swatch-primary: #4f46e5; --swatch-secondary: #0ea5e9;"></div>
+                    <div class="theme-swatch-circle" style="--swatch-primary: #0284c7; --swatch-secondary: #1e3a8a;"></div>
                     <div class="theme-option-texts">
                       <span class="theme-option-name">Oceanic Clarity</span>
-                      <span class="theme-option-desc">Indigo & Sky Cyan (Default)</span>
+                      <span class="theme-option-desc">Pacific Azure & Deep Navy</span>
                     </div>
                   </div>
                   <i data-lucide="check" class="theme-option-check" style="width: 16px; height: 16px;"></i>
                 </button>
                 <button class="theme-option-btn" data-theme-id="emerald" onclick="App.setColorTheme('emerald')">
                   <div class="theme-option-main">
-                    <div class="theme-swatch-circle" style="--swatch-primary: #059669; --swatch-secondary: #0d9488;"></div>
+                    <div class="theme-swatch-circle" style="--swatch-primary: #059669; --swatch-secondary: #064e3b;"></div>
                     <div class="theme-option-texts">
                       <span class="theme-option-name">Emerald Horizon</span>
                       <span class="theme-option-desc">Rainforest Jade & Mint</span>
@@ -185,17 +186,17 @@
                 </button>
                 <button class="theme-option-btn" data-theme-id="sunset" onclick="App.setColorTheme('sunset')">
                   <div class="theme-option-main">
-                    <div class="theme-swatch-circle" style="--swatch-primary: #e11d48; --swatch-secondary: #ea580c;"></div>
+                    <div class="theme-swatch-circle" style="--swatch-primary: #ea580c; --swatch-secondary: #9a3412;"></div>
                     <div class="theme-option-texts">
                       <span class="theme-option-name">Sunset Coral</span>
-                      <span class="theme-option-desc">Outback Coral & Amber</span>
+                      <span class="theme-option-desc">Outback Terracotta & Amber</span>
                     </div>
                   </div>
                   <i data-lucide="check" class="theme-option-check" style="width: 16px; height: 16px;"></i>
                 </button>
                 <button class="theme-option-btn" data-theme-id="amethyst" onclick="App.setColorTheme('amethyst')">
                   <div class="theme-option-main">
-                    <div class="theme-swatch-circle" style="--swatch-primary: #7c3aed; --swatch-secondary: #c026d3;"></div>
+                    <div class="theme-swatch-circle" style="--swatch-primary: #7c3aed; --swatch-secondary: #4c1d95;"></div>
                     <div class="theme-option-texts">
                       <span class="theme-option-name">Royal Amethyst</span>
                       <span class="theme-option-desc">Academic Violet & Orchid</span>
@@ -205,7 +206,7 @@
                 </button>
                 <button class="theme-option-btn" data-theme-id="cyber" onclick="App.setColorTheme('cyber')">
                   <div class="theme-option-main">
-                    <div class="theme-swatch-circle" style="--swatch-primary: #2563eb; --swatch-secondary: #06b6d4;"></div>
+                    <div class="theme-swatch-circle" style="--swatch-primary: #2563eb; --swatch-secondary: #0284c7;"></div>
                     <div class="theme-option-texts">
                       <span class="theme-option-name">Nordic Slate</span>
                       <span class="theme-option-desc">Cobalt & Arctic Cyan</span>
@@ -218,7 +219,7 @@
                     <div class="theme-swatch-circle" style="--swatch-primary: #d97706; --swatch-secondary: #059669;"></div>
                     <div class="theme-option-texts">
                       <span class="theme-option-name">Golden Wattle</span>
-                      <span class="theme-option-desc">Honey Gold & Sage</span>
+                      <span class="theme-option-desc">Honey Gold & Eucalyptus</span>
                     </div>
                   </div>
                   <i data-lucide="check" class="theme-option-check" style="width: 16px; height: 16px;"></i>
@@ -229,57 +230,301 @@
         </div>
       </header>
 
-      <!-- ═══════════════ MAIN CONTENT ═══════════════ -->
+      <!-- ─── MAIN CONTENT VIEW SWITCHER ─── -->
       <main class="main-content">
 
-        <!-- ═══════════════ VIEW 1: INSTITUTION EXPLORER ═══════════════ -->
+        <!-- ══════════════════════════════════════════════════════
+             VIEW 1: INSTITUTION EXPLORER & PORTAL SHOWCASE
+             ══════════════════════════════════════════════════════ -->
         <section id="view-explorer" class="tab-view active">
 
-          <!-- Bento Hero -->
-          <div class="hero-bento">
-            <div class="hero-bento-bg">
-              <div class="hero-mesh hero-mesh-1"></div>
-              <div class="hero-mesh hero-mesh-2"></div>
-              <div class="hero-mesh hero-mesh-3"></div>
+          <!-- Interactive Visual Hero Showcase -->
+          <div class="hero-showcase">
+            <div class="hero-topography"></div>
+
+            <div class="hero-content-col">
+              <div class="hero-trust-pill">
+                <span class="trust-badge-dot"></span>
+                <span>CRICOS Registered · TEQSA & NZQA Verified Admissions</span>
+              </div>
+
+              <h1 class="hero-main-heading">
+                Your Gateway to Higher Education in <br/>
+                <span class="hero-gradient-text">Australia & New Zealand</span>
+              </h1>
+
+              <p class="hero-lead-text">
+                Compare 18 premier universities and accredited language academies across Australasia. 
+                Track admission criteria, calculate ATAR equivalencies, assemble verified document dossiers, 
+                and secure your post-study work rights.
+              </p>
+
+              <!-- Key Highlights -->
+              <div class="hero-feature-tags">
+                <div class="hero-tag-item">
+                  <i data-lucide="award" class="hero-tag-icon"></i>
+                  <span>7 of QS World Top 50</span>
+                </div>
+                <div class="hero-tag-item">
+                  <i data-lucide="briefcase" class="hero-tag-icon"></i>
+                  <span>48h / Fortnight Work Rights</span>
+                </div>
+                <div class="hero-tag-item">
+                  <i data-lucide="plane" class="hero-tag-icon"></i>
+                  <span>2–4 Yr Post-Study Graduate Visa</span>
+                </div>
+              </div>
+
+              <!-- CTAs -->
+              <div class="hero-cta-group">
+                <button class="btn btn-primary btn-lg" onclick="App.switchTab('applications')">
+                  <i data-lucide="folder-plus" style="width: 18px; height: 18px;"></i>
+                  <span>Start Application Dossier</span>
+                </button>
+                <button class="btn btn-glass btn-lg" onclick="App.switchTab('matcher')">
+                  <i data-lucide="calculator" style="width: 18px; height: 18px;"></i>
+                  <span>Check Eligibility</span>
+                </button>
+                <button class="btn btn-ghost btn-lg" onclick="document.getElementById('university-grid').scrollIntoView({ behavior: 'smooth' })">
+                  <i data-lucide="arrow-down" style="width: 16px; height: 16px;"></i>
+                  <span>Explore Grid</span>
+                </button>
+              </div>
+
+              <!-- Quick Stats Strip -->
+              <div class="hero-stats-strip">
+                <div class="stat-box">
+                  <div class="stat-number count-up">13</div>
+                  <div class="stat-label">World-Class Unis</div>
+                </div>
+                <div class="stat-divider"></div>
+                <div class="stat-box">
+                  <div class="stat-number count-up">5</div>
+                  <div class="stat-label">English Academies</div>
+                </div>
+                <div class="stat-divider"></div>
+                <div class="stat-box">
+                  <div class="stat-number">AUD $24.10</div>
+                  <div class="stat-label">Avg. Min Hourly Wage</div>
+                </div>
+                <div class="stat-divider"></div>
+                <div class="stat-box highlight">
+                  <div class="stat-number" id="stat-total-apps">0</div>
+                  <div class="stat-label">My Applications</div>
+                </div>
+              </div>
             </div>
 
-            <div class="hero-bento-main">
-              <div class="hero-badge">
-                <i data-lucide="globe-2" style="width: 14px; height: 14px;"></i> Australia & New Zealand Admissions
-              </div>
-              <h1 class="hero-title">Your Path to <span>Oceanic Education</span></h1>
-              <p class="hero-desc">Browse universities and language schools across Australia & New Zealand. Check entry requirements, upload your documents — we handle the rest.</p>
-              <div class="hero-actions">
-                <button class="btn btn-primary btn-glow" onclick="App.switchTab('applications')">
-                  <i data-lucide="folder-open" style="width: 16px; height: 16px;"></i> My Applications
-                </button>
-                <button class="btn btn-glass" onclick="App.switchTab('matcher')">
-                  <i data-lucide="target" style="width: 16px; height: 16px;"></i> Check Eligibility
-                </button>
-              </div>
-            </div>
+            <!-- Visual Graphic Showcase Column -->
+            <div class="hero-visual-col">
+              <div class="hero-card-stack">
+                <!-- Main Graphic Image Card -->
+                <div class="hero-main-photo-card">
+                  <img src="assets/images/hero_banner.png" alt="University Campus in Australia and New Zealand" class="hero-photo" onerror="this.src='assets/images/campus_sydney.png'" />
+                  <div class="hero-photo-gradient"></div>
+                  <div class="hero-photo-caption">
+                    <span class="photo-badge">Oceanic Excellence</span>
+                    <h4>Group of Eight & NZ8 Premier Hub</h4>
+                    <p>From Sydney Harbour & Melbourne's sandstone halls to Auckland's maritime harbour.</p>
+                  </div>
+                </div>
 
-            <div class="hero-bento-stats">
-              <div class="bento-stat-card">
-                <div class="bento-stat-value count-up">13</div>
-                <div class="bento-stat-label">Universities</div>
-                <div class="bento-stat-icon"><i data-lucide="building-2" style="width: 20px; height: 20px;"></i></div>
-              </div>
-              <div class="bento-stat-card">
-                <div class="bento-stat-value count-up">5</div>
-                <div class="bento-stat-label">Language Schools</div>
-                <div class="bento-stat-icon"><i data-lucide="book-open" style="width: 20px; height: 20px;"></i></div>
-              </div>
-              <div class="bento-stat-card bento-stat-accent">
-                <div class="bento-stat-value" id="stat-total-apps">0</div>
-                <div class="bento-stat-label">Applications</div>
-                <div class="bento-stat-icon"><i data-lucide="send" style="width: 20px; height: 20px;"></i></div>
+                <!-- Floating Interactive Metric Card 1 -->
+                <div class="floating-hud-card hud-top-right">
+                  <div class="hud-icon-circle icon-gold">
+                    <i data-lucide="trophy" style="width: 18px; height: 18px;"></i>
+                  </div>
+                  <div class="hud-info">
+                    <span class="hud-sub">Global Standing</span>
+                    <strong class="hud-title">Univ. of Melbourne #14</strong>
+                    <span class="hud-extra">Sydney #19 · UNSW #19</span>
+                  </div>
+                </div>
+
+                <!-- Floating Interactive Metric Card 2 -->
+                <div class="floating-hud-card hud-bottom-left">
+                  <div class="hud-icon-circle icon-emerald">
+                    <i data-lucide="shield-check" style="width: 18px; height: 18px;"></i>
+                  </div>
+                  <div class="hud-info">
+                    <span class="hud-sub">Official Visa Pathway</span>
+                    <strong class="hud-title">Subclass 500 Ready</strong>
+                    <span class="hud-extra">Genuine Student Checklist Included</span>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
 
+          <!-- Dual-Country Destination Spotlight Cards -->
+          <div class="country-spotlight-section">
+            <div class="section-badge-center">
+              <i data-lucide="compass" style="width: 14px; height: 14px;"></i> Choose Your Study Destination
+            </div>
+            <div class="country-cards-grid">
+              <!-- Australia Card -->
+              <div class="country-spotlight-card country-au" onclick="UniExplorer.filterByCountry('Australia')">
+                <div class="country-card-bg">
+                  <img src="assets/images/hero_australia.png" alt="Study in Australia" class="country-bg-img" />
+                  <div class="country-card-overlay"></div>
+                </div>
+                <div class="country-card-content">
+                  <div class="country-header">
+                    <span class="country-flag-badge">🇦🇺 Australia</span>
+                    <span class="country-inst-count">11 Institutions</span>
+                  </div>
+                  <h3 class="country-name">Study in Australia</h3>
+                  <p class="country-desc">Home to the prestigious Group of Eight (Go8), sunny coastal metropolises, high starting salaries, and 48-hour fortnightly work rights.</p>
+                  <div class="country-metrics">
+                    <div class="c-metric">
+                      <span class="cm-label">Post-Study Visa</span>
+                      <span class="cm-val">2–4 Years</span>
+                    </div>
+                    <div class="c-metric">
+                      <span class="cm-label">Min. Wage</span>
+                      <span class="cm-val">$24.10 AUD/hr</span>
+                    </div>
+                    <div class="c-metric">
+                      <span class="cm-label">Intakes</span>
+                      <span class="cm-val">Feb & July</span>
+                    </div>
+                  </div>
+                  <div class="country-card-action">
+                    <span>Explore Australian Institutions</span>
+                    <i data-lucide="arrow-right" style="width: 16px; height: 16px;"></i>
+                  </div>
+                </div>
+              </div>
+
+              <!-- New Zealand Card -->
+              <div class="country-spotlight-card country-nz" onclick="UniExplorer.filterByCountry('New Zealand')">
+                <div class="country-card-bg">
+                  <img src="assets/images/auckland.png" alt="Study in New Zealand" class="country-bg-img" />
+                  <div class="country-card-overlay"></div>
+                </div>
+                <div class="country-card-content">
+                  <div class="country-header">
+                    <span class="country-flag-badge">🇳🇿 New Zealand</span>
+                    <span class="country-inst-count">7 Institutions</span>
+                  </div>
+                  <h3 class="country-name">Study in New Zealand</h3>
+                  <p class="country-desc">All 8 universities rank in the world's top 3%. Unmatched safety, majestic nature, welcoming community, and generous 3-year open post-study work rights.</p>
+                  <div class="country-metrics">
+                    <div class="c-metric">
+                      <span class="cm-label">Post-Study Visa</span>
+                      <span class="cm-val">3 Years Open</span>
+                    </div>
+                    <div class="c-metric">
+                      <span class="cm-label">Min. Wage</span>
+                      <span class="cm-val">$23.15 NZD/hr</span>
+                    </div>
+                    <div class="c-metric">
+                      <span class="cm-label">Intakes</span>
+                      <span class="cm-val">Feb & July</span>
+                    </div>
+                  </div>
+                  <div class="country-card-action">
+                    <span>Explore New Zealand Institutions</span>
+                    <i data-lucide="arrow-right" style="width: 16px; height: 16px;"></i>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Visual 4-Step Admissions Roadmap Infographic -->
+          <div class="roadmap-infographic-card">
+            <div class="roadmap-header">
+              <div class="roadmap-title-wrap">
+                <span class="roadmap-pill"><i data-lucide="sparkles" style="width: 13px; height: 13px;"></i> Admissions Roadmap</span>
+                <h3>From Initial Search to Accepted Offer & Visa</h3>
+              </div>
+              <p class="roadmap-sub">Everything you need to successfully enrol in an Australian or New Zealand institution in 4 organized phases.</p>
+            </div>
+
+            <div class="roadmap-steps-flow">
+              <!-- Step 1 -->
+              <div class="roadmap-step" onclick="document.getElementById('university-grid').scrollIntoView({ behavior: 'smooth' })">
+                <div class="step-badge">Phase 1</div>
+                <div class="step-icon-wrap step-icon-1">
+                  <i data-lucide="compass" style="width: 22px; height: 22px;"></i>
+                </div>
+                <h4 class="step-title">1. Search & Filter</h4>
+                <p class="step-text">Explore 18 universities & English academies by tuition, ranking, and city.</p>
+                <span class="step-action-hint">Explore Grid <i data-lucide="arrow-down" style="width: 12px; height: 12px;"></i></span>
+              </div>
+
+              <!-- Connector Arrow -->
+              <div class="step-arrow"><i data-lucide="chevron-right" style="width: 20px; height: 20px;"></i></div>
+
+              <!-- Step 2 -->
+              <div class="roadmap-step" onclick="App.switchTab('matcher')">
+                <div class="step-badge">Phase 2</div>
+                <div class="step-icon-wrap step-icon-2">
+                  <i data-lucide="calculator" style="width: 22px; height: 22px;"></i>
+                </div>
+                <h4 class="step-title">2. Check Eligibility</h4>
+                <p class="step-text">Convert IB/GPA to ATAR and check IELTS/PTE academic benchmarks.</p>
+                <span class="step-action-hint">Calculate Scores <i data-lucide="arrow-right" style="width: 12px; height: 12px;"></i></span>
+              </div>
+
+              <!-- Connector Arrow -->
+              <div class="step-arrow"><i data-lucide="chevron-right" style="width: 20px; height: 20px;"></i></div>
+
+              <!-- Step 3 -->
+              <div class="roadmap-step" onclick="App.switchTab('applications')">
+                <div class="step-badge">Phase 3</div>
+                <div class="step-icon-wrap step-icon-3">
+                  <i data-lucide="folder-check" style="width: 22px; height: 22px;"></i>
+                </div>
+                <h4 class="step-title">3. Build Dossier</h4>
+                <p class="step-text">Upload transcripts, passports, and English certificates with automated validation.</p>
+                <span class="step-action-hint">Manage Files <i data-lucide="arrow-right" style="width: 12px; height: 12px;"></i></span>
+              </div>
+
+              <!-- Connector Arrow -->
+              <div class="step-arrow"><i data-lucide="chevron-right" style="width: 20px; height: 20px;"></i></div>
+
+              <!-- Step 4 -->
+              <div class="roadmap-step" onclick="App.switchTab('essays')">
+                <div class="step-badge">Phase 4</div>
+                <div class="step-icon-wrap step-icon-4">
+                  <i data-lucide="file-check-2" style="width: 22px; height: 22px;"></i>
+                </div>
+                <h4 class="step-title">4. GS Statement & Visa</h4>
+                <p class="step-text">Draft Genuine Student criteria statements and export full ZIP submission pack.</p>
+                <span class="step-action-hint">Draft Statement <i data-lucide="arrow-right" style="width: 12px; height: 12px;"></i></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Filter Pills -->
+          <div class="quick-filter-pills">
+            <button class="filter-pill-btn active" data-preset="all" onclick="UniExplorer.filterByPreset('all')">
+              <i data-lucide="layout-grid" style="width: 14px; height: 14px;"></i> All Institutions
+            </button>
+            <button class="filter-pill-btn" data-preset="australia" onclick="UniExplorer.filterByPreset('australia')">
+              <span>🇦🇺</span> Australia
+            </button>
+            <button class="filter-pill-btn" data-preset="new-zealand" onclick="UniExplorer.filterByPreset('new-zealand')">
+              <span>🇳🇿</span> New Zealand
+            </button>
+            <button class="filter-pill-btn" data-preset="go8" onclick="UniExplorer.filterByPreset('go8')">
+              <i data-lucide="trophy" style="width: 14px; height: 14px; color: var(--accent-gold);"></i> Group of Eight (Go8)
+            </button>
+            <button class="filter-pill-btn" data-preset="nz8" onclick="UniExplorer.filterByPreset('nz8')">
+              <i data-lucide="shield-check" style="width: 14px; height: 14px; color: var(--accent-emerald);"></i> NZ8 Premier
+            </button>
+            <button class="filter-pill-btn" data-preset="budget" onclick="UniExplorer.filterByPreset('budget')">
+              <i data-lucide="coins" style="width: 14px; height: 14px;"></i> Under $35k / yr
+            </button>
+            <button class="filter-pill-btn" data-preset="language" onclick="UniExplorer.filterByPreset('language')">
+              <i data-lucide="languages" style="width: 14px; height: 14px;"></i> English Language Academies
+            </button>
+          </div>
+
           <!-- Filter Bar -->
-          <div class="filter-bar scroll-reveal">
+          <div class="filter-bar">
             <div class="input-group">
               <label class="input-label" for="explorer-search">Search</label>
               <div class="search-input-wrap">
@@ -301,8 +546,8 @@
               <label class="input-label" for="filter-type">Institution Type</label>
               <select id="filter-type" class="form-control">
                 <option value="all">All Types</option>
-                <option value="university">🏛 Universities</option>
-                <option value="language">📖 Language Schools</option>
+                <option value="university">🎓 Universities</option>
+                <option value="language">🗣️ Language Schools</option>
               </select>
             </div>
 
@@ -336,21 +581,25 @@
             </div>
           </div>
 
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-            <div id="uni-results-count" style="font-weight: 700; color: var(--text-secondary); font-size: 0.9rem;">
+          <!-- Results Count Bar -->
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+            <div id="uni-results-count">
               Loading institutions...
             </div>
           </div>
 
+          <!-- University Grid -->
           <div id="university-grid" class="card-grid"></div>
         </section>
 
-        <!-- ═══════════════ VIEW 2: MY APPLICATIONS ═══════════════ -->
+        <!-- ══════════════════════════════════════════════════════
+             VIEW 2: MY APPLICATIONS
+             ══════════════════════════════════════════════════════ -->
         <section id="view-applications" class="tab-view">
           <div class="section-header" style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1rem;">
             <div>
-              <h2 class="section-title"><i data-lucide="folder-open" style="color: var(--accent-primary);"></i> My Applications</h2>
-              <p class="section-subtitle">Upload required documents for each institution. When ready, export everything as a ZIP package.</p>
+              <h2 class="section-title"><i data-lucide="folder-open" style="color: var(--brand);"></i> My Applications</h2>
+              <p class="section-subtitle">Upload required documents for each institution. When ready, export everything as a verified ZIP package.</p>
             </div>
             <div style="display: flex; gap: 0.65rem;">
               <button class="btn btn-primary btn-sm" onclick="UniDocuments.exportAllApplications()">
@@ -365,7 +614,7 @@
           <!-- Student Profile Card -->
           <div class="glass-card" style="margin-bottom: 1.5rem;">
             <h3 style="font-size: 1.05rem; font-weight: 800; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
-              <i data-lucide="user" style="width: 18px; height: 18px; color: var(--accent-primary);"></i> Student Profile
+              <i data-lucide="user" style="width: 18px; height: 18px; color: var(--brand);"></i> Student Profile
               <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 500; margin-left: auto;">Included in all exports</span>
             </h3>
             <form id="student-profile-form" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.85rem; align-items: end;">
@@ -399,15 +648,15 @@
           <div class="app-stats-row">
             <div class="glass-card app-stat-mini">
               <div class="app-stat-mini-label">Applications</div>
-              <div class="app-stat-mini-value" id="stat-total-apps-view" style="color: var(--accent-primary);">0</div>
+              <div class="app-stat-mini-value" id="stat-total-apps-view" style="color: var(--brand);">0</div>
             </div>
             <div class="glass-card app-stat-mini">
               <div class="app-stat-mini-label">Ready to Submit</div>
-              <div class="app-stat-mini-value" id="stat-complete-apps" style="color: var(--accent-success);">0</div>
+              <div class="app-stat-mini-value" id="stat-complete-apps" style="color: var(--accent-emerald);">0</div>
             </div>
             <div class="glass-card app-stat-mini">
               <div class="app-stat-mini-label">Documents</div>
-              <div class="app-stat-mini-value" id="stat-docs-uploaded" style="color: var(--accent-warning);">0/0</div>
+              <div class="app-stat-mini-value" id="stat-docs-uploaded" style="color: var(--accent-gold);">0/0</div>
             </div>
           </div>
 
@@ -415,7 +664,9 @@
           <div id="applications-container"></div>
         </section>
 
-        <!-- ═══════════════ VIEW 3: APPLICATION TIMELINE ═══════════════ -->
+        <!-- ══════════════════════════════════════════════════════
+             VIEW 3: APPLICATION TIMELINE
+             ══════════════════════════════════════════════════════ -->
         <section id="view-timeline" class="tab-view">
           <div class="section-header">
             <h2 class="section-title"><i data-lucide="git-branch" style="color: var(--accent-purple);"></i> Application Timeline</h2>
@@ -424,10 +675,12 @@
           <div id="timeline-container"></div>
         </section>
 
-        <!-- ═══════════════ VIEW 4: ELIGIBILITY MATCHER ═══════════════ -->
+        <!-- ══════════════════════════════════════════════════════
+             VIEW 4: ELIGIBILITY MATCHER
+             ══════════════════════════════════════════════════════ -->
         <section id="view-matcher" class="tab-view">
           <div class="section-header">
-            <h2 class="section-title"><i data-lucide="calculator" style="color: var(--accent-secondary);"></i> Eligibility Calculator</h2>
+            <h2 class="section-title"><i data-lucide="calculator" style="color: var(--brand);"></i> Eligibility Calculator</h2>
             <p class="section-subtitle">Input your academic scores and English results to find matching institutions across Australia & New Zealand.</p>
           </div>
 
@@ -468,7 +721,7 @@
 
             <div id="matcher-results">
               <div class="glass-card" style="text-align: center; padding: 3.5rem 2rem;">
-                <i data-lucide="target" style="width: 44px; height: 44px; color: var(--accent-secondary); margin-bottom: 0.85rem;"></i>
+                <i data-lucide="target" style="width: 44px; height: 44px; color: var(--brand); margin-bottom: 0.85rem;"></i>
                 <h3 style="font-size: 1.2rem; font-weight: 800; margin-bottom: 0.4rem;">Calculate Your Match</h3>
                 <p style="color: var(--text-secondary); max-width: 420px; margin: 0 auto; font-size: 0.9rem;">Enter your academic parameters and click 'Calculate Compatibility'.</p>
               </div>
@@ -476,10 +729,12 @@
           </div>
         </section>
 
-        <!-- ═══════════════ VIEW 5: SCHOLARSHIPS ═══════════════ -->
+        <!-- ══════════════════════════════════════════════════════
+             VIEW 5: SCHOLARSHIPS
+             ══════════════════════════════════════════════════════ -->
         <section id="view-scholarships" class="tab-view">
           <div class="section-header">
-            <h2 class="section-title"><i data-lucide="award" style="color: var(--accent-warning);"></i> Scholarships — Australia & New Zealand</h2>
+            <h2 class="section-title"><i data-lucide="award" style="color: var(--accent-gold);"></i> Scholarships — Australia & New Zealand</h2>
             <p class="section-subtitle">Government awards, university merit scholarships, and financial aid across both countries.</p>
           </div>
 
@@ -498,18 +753,20 @@
           <div id="scholarships-grid" class="card-grid"></div>
         </section>
 
-        <!-- ═══════════════ VIEW 6: VISA & TOOLS ═══════════════ -->
+        <!-- ══════════════════════════════════════════════════════
+             VIEW 6: VISA, FINANCIAL & GRADE TOOLS
+             ══════════════════════════════════════════════════════ -->
         <section id="view-tools" class="tab-view">
           <div class="section-header">
-            <h2 class="section-title"><i data-lucide="wrench" style="color: var(--accent-primary);"></i> Visa, Financial & Grade Tools</h2>
+            <h2 class="section-title"><i data-lucide="wrench" style="color: var(--brand);"></i> Visa, Financial & Grade Tools</h2>
             <p class="section-subtitle">IB/GPA to ATAR conversion, Subclass 500 financial proof calculator, post-study work visa rights, and city cost of living comparison.</p>
           </div>
 
           <div class="tools-grid">
 
             <!-- Tool 1: ATAR Grade Converter -->
-            <div class="glass-card scroll-reveal">
-              <div class="tool-card-header" style="color: var(--accent-primary);">
+            <div class="glass-card">
+              <div class="tool-card-header" style="color: var(--brand);">
                 <i data-lucide="arrow-right-left" style="width: 18px; height: 18px;"></i>
                 <h3>ATAR Grade Converter</h3>
               </div>
@@ -518,7 +775,7 @@
                 <label class="input-label" for="calc-ib">IB Diploma Score (out of 45)</label>
                 <input type="number" min="24" max="45" id="calc-ib" class="form-control" value="38" />
                 <div class="tool-result-inline">
-                  Estimated ATAR: <strong id="out-ib-atar" style="color: var(--accent-primary); font-size: 0.95rem;">95.80</strong>
+                  Estimated ATAR: <strong id="out-ib-atar" style="color: var(--brand); font-size: 0.95rem;">95.80</strong>
                 </div>
               </div>
 
@@ -526,7 +783,7 @@
                 <label class="input-label" for="calc-gpa">US High School GPA (out of 4.0)</label>
                 <input type="number" step="0.05" min="2.5" max="4.0" id="calc-gpa" class="form-control" value="3.80" />
                 <div class="tool-result-inline">
-                  Estimated ATAR: <strong id="out-gpa-atar" style="color: var(--accent-primary); font-size: 0.95rem;">95.00</strong>
+                  Estimated ATAR: <strong id="out-gpa-atar" style="color: var(--brand); font-size: 0.95rem;">95.00</strong>
                 </div>
               </div>
 
@@ -534,14 +791,14 @@
                 <label class="input-label" for="calc-cbse">CBSE / Indian Board (%)</label>
                 <input type="number" min="60" max="100" id="calc-cbse" class="form-control" value="92" />
                 <div class="tool-result-inline">
-                  Estimated ATAR: <strong id="out-cbse-atar" style="color: var(--accent-primary); font-size: 0.95rem;">93.00</strong>
+                  Estimated ATAR: <strong id="out-cbse-atar" style="color: var(--brand); font-size: 0.95rem;">93.00</strong>
                 </div>
               </div>
             </div>
 
             <!-- Tool 2: Financial Calculator -->
-            <div class="glass-card scroll-reveal scroll-reveal-delay-1">
-              <div class="tool-card-header" style="color: var(--accent-warning);">
+            <div class="glass-card">
+              <div class="tool-card-header" style="color: var(--accent-gold);">
                 <i data-lucide="coins" style="width: 18px; height: 18px;"></i>
                 <h3>DHA Financial Proof (Subclass 500)</h3>
               </div>
@@ -553,7 +810,7 @@
 
               <div style="display: flex; gap: 1rem; margin-bottom: 0.65rem;">
                 <label style="display: flex; align-items: center; gap: 0.35rem; font-size: 0.8rem; color: var(--text-secondary); cursor: pointer;">
-                  <input type="checkbox" id="fin-spouse" style="accent-color: var(--accent-warning);" />
+                  <input type="checkbox" id="fin-spouse" style="accent-color: var(--accent-gold);" />
                   Include Spouse (+AUD $10,394)
                 </label>
               </div>
@@ -576,12 +833,26 @@
                 <div class="tool-result-box-label">Required Bank Balance</div>
                 <div id="out-fin-total-aud" class="tool-result-box-value">AUD $78,360</div>
                 <div id="out-fin-total-usd" class="tool-result-box-sub">~ USD $50,934</div>
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; margin-top: 0.65rem; font-size: 0.72rem; text-align: center;">
+                  <div style="background: rgba(255,255,255,0.15); padding: 0.35rem 0.25rem; border-radius: var(--radius-xs);">
+                    <div style="opacity: 0.8;">1st Yr Tuition</div>
+                    <strong id="out-fin-tuition">AUD $46,000</strong>
+                  </div>
+                  <div style="background: rgba(255,255,255,0.15); padding: 0.35rem 0.25rem; border-radius: var(--radius-xs);">
+                    <div style="opacity: 0.8;">12-Mo Living</div>
+                    <strong id="out-fin-living">AUD $29,710</strong>
+                  </div>
+                  <div style="background: rgba(255,255,255,0.15); padding: 0.35rem 0.25rem; border-radius: var(--radius-xs);">
+                    <div style="opacity: 0.8;">OSHC Health</div>
+                    <strong id="out-fin-oshc">AUD $650</strong>
+                  </div>
+                </div>
               </div>
             </div>
 
             <!-- Tool 3: Post-Study Work Visa -->
-            <div class="glass-card scroll-reveal scroll-reveal-delay-2">
-              <div class="tool-card-header" style="color: var(--accent-success);">
+            <div class="glass-card">
+              <div class="tool-card-header" style="color: var(--accent-emerald);">
                 <i data-lucide="briefcase" style="width: 18px; height: 18px;"></i>
                 <h3>Subclass 485 Work Rights</h3>
               </div>
@@ -612,31 +883,33 @@
             </div>
           </div>
 
-          <div class="glass-card scroll-reveal work-hours-card">
-            <i data-lucide="clock" style="width: 30px; height: 30px; color: var(--accent-primary); flex-shrink: 0;"></i>
+          <div class="glass-card work-hours-card">
+            <i data-lucide="clock" style="width: 32px; height: 32px; color: var(--brand); flex-shrink: 0;"></i>
             <div>
-              <h4 style="font-size: 1rem; font-weight: 800; margin-bottom: 0.2rem;">Subclass 500 Work Hours</h4>
-              <p style="font-size: 0.875rem; color: var(--text-secondary); line-height: 1.45;">
-                International students may work up to <strong>48 hours per fortnight</strong> during sessions, and <strong>unlimited hours</strong> during official breaks.
+              <h4 style="font-size: 1.05rem; font-weight: 800; margin-bottom: 0.2rem;">Subclass 500 In-Study Work Rights</h4>
+              <p style="font-size: 0.88rem; color: var(--text-secondary); line-height: 1.5;">
+                International students in Australia may work up to <strong>48 hours per fortnight</strong> during course sessions, and <strong>unlimited hours</strong> during semester breaks. In New Zealand, students can work up to <strong>20 hours per week</strong>.
               </p>
             </div>
           </div>
 
           <!-- Cost of Living Comparison Section -->
-          <div class="section-header scroll-reveal" style="margin-top: 2rem;">
+          <div class="section-header" style="margin-top: 2rem;">
             <h2 class="section-title" style="font-size: 1.35rem;">
-              <i data-lucide="bar-chart-3" style="color: var(--accent-secondary);"></i> Cost of Living Comparison
+              <i data-lucide="bar-chart-3" style="color: var(--brand);"></i> Cost of Living Comparison
             </h2>
             <p class="section-subtitle">Monthly living costs comparison across major AU & NZ student cities (shared accommodation, student budget).</p>
           </div>
           <div id="col-container"></div>
         </section>
 
-        <!-- ═══════════════ VIEW 7: GS STATEMENT ═══════════════ -->
+        <!-- ══════════════════════════════════════════════════════
+             VIEW 7: GENUINE STUDENT (GS) STATEMENT WORKSPACE
+             ══════════════════════════════════════════════════════ -->
         <section id="view-essays" class="tab-view">
           <div class="section-header">
-            <h2 class="section-title"><i data-lucide="file-text" style="color: var(--accent-success);"></i> Genuine Student (GS) Statement Workspace</h2>
-            <p class="section-subtitle">Draft your GS statement for Subclass 500 Visa and academic statements.</p>
+            <h2 class="section-title"><i data-lucide="file-text" style="color: var(--accent-emerald);"></i> Genuine Student (GS) Statement Workspace</h2>
+            <p class="section-subtitle">Draft your GS statement for Subclass 500 Visa and academic statement of purpose.</p>
           </div>
 
           <div class="essays-layout">
@@ -657,7 +930,7 @@
                 </button>
               </div>
 
-              <textarea id="essay-textarea" class="form-control" style="height: 360px; resize: vertical; line-height: 1.6; font-size: 0.9rem;" placeholder="Write your Genuine Student (GS) statement or Statement of Purpose here..."></textarea>
+              <textarea id="essay-textarea" class="form-control" style="height: 360px; resize: vertical; line-height: 1.6; font-size: 0.92rem;" placeholder="Write your Genuine Student (GS) statement or Statement of Purpose here..."></textarea>
 
               <div style="margin-top: 0.85rem; display: flex; justify-content: space-between; align-items: center;">
                 <div style="font-size: 0.85rem; color: var(--text-secondary);">
@@ -677,22 +950,24 @@
             <div class="glass-card">
               <h3 style="font-size: 1.05rem; font-weight: 800; margin-bottom: 0.85rem;">GS Criteria Checklist</h3>
               <ul class="gs-checklist">
-                <li><i data-lucide="check" style="width: 15px; height: 15px; color: var(--accent-primary);"></i> Why you chose Australia/NZ over home country.</li>
-                <li><i data-lucide="check" style="width: 15px; height: 15px; color: var(--accent-primary);"></i> How the program aligns with career goals.</li>
-                <li><i data-lucide="check" style="width: 15px; height: 15px; color: var(--accent-primary);"></i> Address any study gaps clearly.</li>
-                <li><i data-lucide="check" style="width: 15px; height: 15px; color: var(--accent-primary);"></i> Financial ties to home country.</li>
-                <li><i data-lucide="check" style="width: 15px; height: 15px; color: var(--accent-primary);"></i> Immigration history (if applicable).</li>
-                <li><i data-lucide="check" style="width: 15px; height: 15px; color: var(--accent-primary);"></i> Your plan to return home after studies.</li>
-                <li><i data-lucide="check" style="width: 15px; height: 15px; color: var(--accent-primary);"></i> Why this specific institution over others.</li>
+                <li><i data-lucide="check" style="width: 15px; height: 15px; color: var(--accent-emerald);"></i> Why you chose Australia/NZ over your home country.</li>
+                <li><i data-lucide="check" style="width: 15px; height: 15px; color: var(--accent-emerald);"></i> How the program aligns with your career goals.</li>
+                <li><i data-lucide="check" style="width: 15px; height: 15px; color: var(--accent-emerald);"></i> Address any study or work gaps clearly.</li>
+                <li><i data-lucide="check" style="width: 15px; height: 15px; color: var(--accent-emerald);"></i> Financial ties and employment prospects in home country.</li>
+                <li><i data-lucide="check" style="width: 15px; height: 15px; color: var(--accent-emerald);"></i> Immigration history and previous visa applications.</li>
+                <li><i data-lucide="check" style="width: 15px; height: 15px; color: var(--accent-emerald);"></i> Realistic plans and intention to return home post-study.</li>
+                <li><i data-lucide="check" style="width: 15px; height: 15px; color: var(--accent-emerald);"></i> Why this specific institution over other global options.</li>
               </ul>
             </div>
           </div>
         </section>
 
-        <!-- ═══════════════ VIEW 8: FAVORITES ═══════════════ -->
+        <!-- ══════════════════════════════════════════════════════
+             VIEW 8: SAVED INSTITUTIONS
+             ══════════════════════════════════════════════════════ -->
         <section id="view-favorites" class="tab-view">
           <div class="section-header">
-            <h2 class="section-title"><i data-lucide="heart" style="color: var(--accent-danger);"></i> Saved Institutions</h2>
+            <h2 class="section-title"><i data-lucide="heart" style="color: var(--accent-coral);"></i> Saved Institutions</h2>
             <p class="section-subtitle">Your bookmarked universities and language schools. Click the heart on any institution card to save it here.</p>
           </div>
           <div id="favorites-container"></div>
@@ -700,12 +975,12 @@
 
       </main>
 
-      <!-- ═══════════════ FOOTER ═══════════════ -->
+      <!-- ─── FOOTER ─── -->
       <footer class="site-footer">
         <div class="footer-inner">
           <div class="footer-brand">
             <div class="footer-brand-name">Uni<span>Path</span></div>
-            <p class="footer-brand-desc">Your comprehensive admissions portal for Australian & New Zealand universities and language schools. Browse, compare, apply — all in one place.</p>
+            <p class="footer-brand-desc">Your comprehensive admissions portal for Australian & New Zealand universities and accredited language academies. Browse, compare, and apply with ease.</p>
           </div>
           <div>
             <div class="footer-section-title">Quick Links</div>
@@ -767,7 +1042,7 @@
       <div class="command-palette-results" id="command-palette-results"></div>
       <div class="command-palette-footer">
         <span><kbd>↑↓</kbd> Navigate</span>
-        <span><kbd>↵</kbd> Select</span>
+        <span><kbd>Enter</kbd> Select</span>
         <span><kbd>Esc</kbd> Close</span>
       </div>
     </div>
@@ -776,7 +1051,7 @@
   <!-- Keyboard Shortcuts Panel -->
   <div class="shortcuts-panel" id="shortcuts-panel">
     <div class="shortcuts-card">
-      <h3><i data-lucide="keyboard" style="width: 20px; height: 20px; color: var(--accent-primary);"></i> Keyboard Shortcuts</h3>
+      <h3><i data-lucide="keyboard" style="width: 20px; height: 20px; color: var(--brand);"></i> Keyboard Shortcuts</h3>
       <div class="shortcut-row"><span>Search / Command Palette</span> <kbd>Ctrl+K</kbd></div>
       <div class="shortcut-row"><span>Institutions</span> <kbd>1</kbd></div>
       <div class="shortcut-row"><span>Applications</span> <kbd>2</kbd></div>
@@ -788,7 +1063,7 @@
       <div class="shortcut-row"><span>Saved</span> <kbd>8</kbd></div>
       <div class="shortcut-row"><span>Toggle Dark Mode</span> <kbd>D</kbd></div>
       <div class="shortcut-row"><span>This Help Panel</span> <kbd>?</kbd></div>
-      <div style="margin-top: 1rem; text-align: center;">
+      <div style="margin-top: 1.25rem; text-align: center;">
         <button class="btn btn-glass btn-sm" onclick="App.closeShortcutsPanel()">Close</button>
       </div>
     </div>

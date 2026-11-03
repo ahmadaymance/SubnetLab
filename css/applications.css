@@ -1,14 +1,24 @@
 /* ==========================================================================
-   UNIPATH — AURA APPLICATION CARDS & DOCUMENT UPLOAD
-   Glass surfaces · Gradient progress · Glowing uploads
+   UNIPATH — PACIFIC MERIDIAN APPLICATION CARDS & DOCUMENT UPLOAD
+   Organized Dossiers · Clean Progress Bars · Clear File Status
    ========================================================================== */
 
-/* ═══════════════ APPLICATION CARD ═══════════════ */
+/* ─── APPLICATION CARD ─── */
 .app-card {
   margin-bottom: 1.5rem;
-  border-left: 3px solid var(--accent-primary);
-  border-radius: 0 var(--radius-md) var(--radius-md) 0;
-  box-shadow: var(--glass-shadow), var(--glass-inner);
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-left: 4px solid var(--brand);
+  border-radius: var(--radius-md);
+  padding: 1.5rem;
+  box-shadow: var(--shadow-sm);
+  transition: all var(--transition-fast);
+}
+
+.app-card:hover {
+  box-shadow: var(--shadow-md);
+  border-color: var(--border-strong);
+  border-left-color: var(--brand);
 }
 
 .app-card-header {
@@ -16,29 +26,28 @@
   justify-content: space-between;
   align-items: flex-start;
   gap: 1rem;
-  margin-bottom: 1rem;
+  margin-bottom: 1.25rem;
 }
 
 .app-card-info { flex: 1; }
 
 .app-card-title {
   font-family: var(--font-heading);
-  font-size: 1.2rem;
+  font-size: 1.25rem;
   font-weight: 800;
   color: var(--text-primary);
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  margin-bottom: 0.3rem;
+  margin-bottom: 0.35rem;
   line-height: 1.3;
-  letter-spacing: -0.01em;
 }
 
 .app-card-meta {
   display: flex;
   flex-wrap: wrap;
   gap: 0.85rem;
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   color: var(--text-secondary);
   font-weight: 500;
 }
@@ -46,95 +55,83 @@
 .app-card-meta span {
   display: flex;
   align-items: center;
-  gap: 0.3rem;
+  gap: 0.35rem;
 }
 
 .app-card-actions {
   display: flex;
-  gap: 0.45rem;
+  gap: 0.5rem;
   flex-shrink: 0;
 }
 
-/* ═══════════════ PROGRESS SECTION ═══════════════ */
+/* ─── PROGRESS SECTION ─── */
 .app-progress-section {
-  margin-bottom: 1.15rem;
-  padding: 0.75rem 0.95rem;
+  margin-bottom: 1.25rem;
+  padding: 0.85rem 1rem;
   background: var(--bg-subtle);
   border-radius: var(--radius-sm);
-  border: 1px solid var(--glass-border);
+  border: 1px solid var(--border-subtle);
 }
 
 .app-progress-labels {
   display: flex;
   justify-content: space-between;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   color: var(--text-secondary);
-  font-weight: 600;
-  margin-bottom: 0.35rem;
+  font-weight: 700;
+  margin-bottom: 0.4rem;
 }
 
 .app-progress-track {
   width: 100%;
-  height: 6px;
-  background: var(--border-strong);
+  height: 7px;
+  background: var(--border-subtle);
   border-radius: var(--radius-full);
   overflow: hidden;
 }
 
 .app-progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+  background: var(--brand);
   border-radius: var(--radius-full);
-  transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1);
   position: relative;
 }
 
-.app-progress-fill::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
-  animation: progressShimmer 2s ease-in-out infinite;
-}
-
-@keyframes progressShimmer {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(100%); }
-}
-
-/* ═══════════════ DOCUMENT GRID ═══════════════ */
+/* ─── DOCUMENT GRID & SLOTS ─── */
 .app-documents-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 0.85rem;
 }
 
-/* ═══════════════ DOCUMENT SLOT ═══════════════ */
 .doc-slot {
-  border: 1px solid var(--glass-border);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
   padding: 0.85rem;
-  background: var(--glass-bg);
-  backdrop-filter: var(--glass-blur);
+  background: var(--bg-card);
   transition: all var(--transition-fast);
+}
+
+.doc-slot:hover {
+  border-color: var(--border-strong);
 }
 
 .doc-slot-header {
   display: flex;
   align-items: flex-start;
   gap: 0.5rem;
-  margin-bottom: 0.6rem;
+  margin-bottom: 0.65rem;
 }
 
 .doc-slot-label {
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-size: 0.82rem;
+  font-weight: 700;
   color: var(--text-primary);
   line-height: 1.35;
   flex: 1;
 }
 
-/* ═══════════════ STATUS ICONS ═══════════════ */
 .doc-status-icon {
   width: 24px;
   height: 24px;
@@ -146,25 +143,24 @@
 }
 
 .doc-status-icon.uploaded {
-  background: rgba(52, 211, 153, 0.12);
-  color: var(--accent-success);
+  background: var(--accent-emerald-soft);
+  color: var(--accent-emerald);
 }
 
 .doc-status-icon.pending {
-  background: rgba(251, 191, 36, 0.1);
-  color: var(--accent-warning);
+  background: var(--accent-gold-soft);
+  color: var(--accent-gold);
 }
 
-/* ═══════════════ BADGES ═══════════════ */
 .doc-required-badge {
   font-size: 0.62rem;
-  font-weight: 700;
+  font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--accent-danger);
-  background: rgba(248, 113, 113, 0.08);
-  border: 1px solid rgba(248, 113, 113, 0.15);
-  padding: 0.12rem 0.45rem;
+  color: var(--accent-coral);
+  background: var(--accent-coral-soft);
+  border: 1px solid rgba(225, 29, 72, 0.2);
+  padding: 0.15rem 0.45rem;
   border-radius: var(--radius-full);
   flex-shrink: 0;
 }
@@ -176,39 +172,38 @@
   letter-spacing: 0.04em;
   color: var(--text-muted);
   background: var(--bg-subtle);
-  border: 1px solid var(--glass-border);
-  padding: 0.12rem 0.45rem;
+  border: 1px solid var(--border-subtle);
+  padding: 0.15rem 0.45rem;
   border-radius: var(--radius-full);
   flex-shrink: 0;
 }
 
-/* ═══════════════ UPLOADED FILE ═══════════════ */
 .doc-slot-uploaded {
-  border-color: rgba(52, 211, 153, 0.2);
-  background: rgba(52, 211, 153, 0.03);
+  border-color: rgba(5, 150, 105, 0.3);
+  background: rgba(5, 150, 105, 0.02);
 }
 
 .doc-file-info {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.5rem 0.6rem;
+  padding: 0.55rem 0.75rem;
   background: var(--bg-subtle);
-  border: 1px solid rgba(52, 211, 153, 0.15);
+  border: 1px solid rgba(5, 150, 105, 0.2);
   border-radius: var(--radius-xs);
 }
 
 .doc-file-details { flex: 1; display: flex; flex-direction: column; }
-.doc-file-name { font-size: 0.78rem; font-weight: 600; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px; }
-.doc-file-size { font-size: 0.68rem; color: var(--text-muted); }
+.doc-file-name { font-size: 0.8rem; font-weight: 700; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px; }
+.doc-file-size { font-size: 0.7rem; color: var(--text-muted); }
 
 .doc-remove-btn {
   background: none;
-  border: 1px solid rgba(248, 113, 113, 0.2);
+  border: 1px solid rgba(225, 29, 72, 0.2);
   border-radius: var(--radius-xs);
-  padding: 0.2rem;
+  padding: 0.25rem;
   cursor: pointer;
-  color: var(--accent-danger);
+  color: var(--accent-coral);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -216,11 +211,10 @@
 }
 
 .doc-remove-btn:hover {
-  background: rgba(248, 113, 113, 0.08);
-  border-color: var(--accent-danger);
+  background: var(--accent-coral-soft);
+  border-color: var(--accent-coral);
 }
 
-/* ═══════════════ UPLOAD ZONE ═══════════════ */
 .doc-slot-empty {
   border-style: dashed;
   border-color: var(--border-strong);
@@ -228,9 +222,8 @@
 
 .doc-slot-empty:hover,
 .doc-slot-empty.dropzone-active {
-  border-color: var(--accent-primary);
-  background: var(--accent-primary-soft);
-  box-shadow: 0 0 20px -8px var(--accent-primary-glow);
+  border-color: var(--brand);
+  background: var(--brand-soft);
 }
 
 .doc-upload-zone {
@@ -246,10 +239,59 @@
   border-radius: var(--radius-xs);
 }
 
-.doc-upload-zone:hover { background: var(--accent-primary-soft); }
-.doc-upload-zone span { font-size: 0.78rem; color: var(--text-secondary); }
-.doc-upload-zone strong { color: var(--accent-primary); }
-.doc-upload-hint { font-size: 0.68rem !important; color: var(--text-muted) !important; }
+.doc-upload-zone span { font-size: 0.8rem; color: var(--text-secondary); }
+.doc-upload-zone strong { color: var(--brand); }
+.doc-upload-hint { font-size: 0.7rem !important; color: var(--text-muted) !important; }
 
-.dropzone-active .doc-upload-zone { background: var(--accent-primary-soft); }
-.dropzone-active .doc-upload-zone i { color: var(--accent-primary) !important; }
+/* ─── NOTES & CHECKLIST DRAWER ─── */
+.app-notes-section {
+  margin-top: 1.25rem;
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 1rem;
+}
+
+.app-notes-toggle {
+  background: none;
+  border: none;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 0;
+  transition: color var(--transition-fast);
+}
+
+.app-notes-toggle:hover {
+  color: var(--brand);
+}
+
+.app-notes-content {
+  display: none;
+  margin-top: 0.75rem;
+}
+
+.app-notes-content.open {
+  display: block;
+}
+
+.app-notes-textarea {
+  width: 100%;
+  height: 90px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 0.75rem;
+  font-family: inherit;
+  font-size: 0.85rem;
+  color: var(--text-primary);
+  resize: vertical;
+}
+
+.app-notes-textarea:focus {
+  outline: none;
+  border-color: var(--brand);
+  background: var(--bg-card);
+}

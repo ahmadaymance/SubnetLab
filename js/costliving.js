@@ -44,7 +44,6 @@ window.UniCostLiving = {
     const container = document.getElementById('col-container');
     if (!container) return;
 
-    const maxTotal = this.getMaxCost();
     const maxRent = Math.max(...this.cities.map(c => c.rent));
     const maxFood = Math.max(...this.cities.map(c => c.food));
     const maxTransport = Math.max(...this.cities.map(c => c.transport));
@@ -73,7 +72,7 @@ window.UniCostLiving = {
               </div>
 
               <div class="col-bar-row">
-                <span class="col-bar-label">🍽 Food</span>
+                <span class="col-bar-label">🥗 Food</span>
                 <div class="col-bar-track">
                   <div class="col-bar-fill food" data-width="${(city.food / maxFood * 100).toFixed(0)}%"></div>
                 </div>
@@ -81,7 +80,7 @@ window.UniCostLiving = {
               </div>
 
               <div class="col-bar-row">
-                <span class="col-bar-label">🚌 Transport</span>
+                <span class="col-bar-label">🚆 Transit</span>
                 <div class="col-bar-track">
                   <div class="col-bar-fill transport" data-width="${(city.transport / maxTransport * 100).toFixed(0)}%"></div>
                 </div>
@@ -89,7 +88,7 @@ window.UniCostLiving = {
               </div>
 
               <div class="col-bar-row">
-                <span class="col-bar-label">🎭 Fun</span>
+                <span class="col-bar-label">🎟️ Leisure</span>
                 <div class="col-bar-track">
                   <div class="col-bar-fill entertain" data-width="${(city.entertain / maxEntertain * 100).toFixed(0)}%"></div>
                 </div>
@@ -97,8 +96,8 @@ window.UniCostLiving = {
               </div>
 
               <div class="col-total">
-                <span class="col-total-label">Monthly Total</span>
-                <span class="col-total-value">${city.currency} $${total.toLocaleString()}</span>
+                <span class="col-total-label">Monthly Estimated Living</span>
+                <span class="col-total-value">${city.currency} $${total.toLocaleString()}<small>/mo</small></span>
               </div>
             </div>
           `;
@@ -115,7 +114,6 @@ window.UniCostLiving = {
       }, 200);
     });
 
-    // Trigger scroll reveals
     if (window.App && window.App.observeScrollReveals) {
       window.App.observeScrollReveals();
     }
