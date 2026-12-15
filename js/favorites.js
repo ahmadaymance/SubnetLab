@@ -31,11 +31,11 @@ window.UniFavorites = {
       App.showToast('Removed from saved');
     } else {
       favs.push(institutionId);
-      App.showToast('Added to saved ❤️');
+      App.showToast('Saved to shortlist');
     }
 
     localStorage.setItem(this.STORAGE_KEY, JSON.stringify(favs));
-    return idx === -1; // true if added, false if removed
+    return idx === -1;
   },
 
   render() {
@@ -46,11 +46,13 @@ window.UniFavorites = {
 
     if (favIds.length === 0) {
       container.innerHTML = `
-        <div class="glass-card" style="text-align: center; padding: 4rem 2rem;">
-          <i data-lucide="heart" style="width: 48px; height: 48px; color: var(--text-muted); margin-bottom: 1rem;"></i>
-          <h3 style="font-size: 1.25rem; font-weight: 800; margin-bottom: 0.5rem;">No saved institutions yet</h3>
-          <p style="color: var(--text-secondary); max-width: 420px; margin: 0 auto; font-size: 0.9rem; margin-bottom: 1.25rem;">
-            Click the heart icon on any institution card to bookmark it for quick access.
+        <div class="empty-state-card">
+          <div class="empty-state-icon-wrap">
+            <i data-lucide="heart" style="width: 32px; height: 32px;"></i>
+          </div>
+          <h3 class="empty-state-title">No saved institutions yet</h3>
+          <p class="empty-state-desc">
+            Click the heart icon on any institution card to shortlist it here for quick comparison.
           </p>
           <button class="btn btn-primary" onclick="App.switchTab('explorer')">
             <i data-lucide="compass" style="width: 16px; height: 16px;"></i> Browse Institutions
@@ -91,43 +93,58 @@ window.UniFavorites = {
             : inst.tuitionLocal;
 
           return `
-            <div class="glass-card uni-card">
-              <div class="uni-card-header">
+            <article class="uni-card">
+              <div class="uni-card-header" onclick="UniExplorer.showModal('${inst.id}')" style="cursor: pointer;">
                 <img src="${inst.image}" alt="${inst.name}" class="uni-card-img" />
                 <div class="uni-card-overlay"></div>
-                <button class="favorite-btn active" onclick="event.stopPropagation(); UniFavorites.toggle('${inst.id}'); UniFavorites.render();" title="Remove from saved">
-                  <i data-lucide="heart" style="width: 16px; height: 16px; fill: currentColor;"></i>
-                </button>
-                ${inst.worldRank ? `<div class="uni-rank-badge" style="right: 12px;">#${inst.worldRank}</div>` : ''}
-                ${inst.isElite && inst.eliteGroup ? `<div class="go8-badge"><i data-lucide="award" style="width: 11px; height: 11px;"></i> ${inst.eliteGroup}</div>` : ''}
+                <div class="uni-card-top-badges">
+                  ${inst.worldRank ? `<span class="uni-rank-badge">#${inst.worldRank} QS World</span>` : `<span class="uni-rank-badge rank-lang">English Academy</span>`}
+                  ${inst.isElite && inst.eliteGroup ? `<span class="go8-badge">${inst.eliteGroup.replace(' (Go8)', '')}</span>` : ''}
+                </div>
+                <div class="uni-card-top-actions">
+                  <button class="favorite-btn active" onclick="event.stopPropagation(); UniFavorites.toggle('${inst.id}'); UniFavorites.render();" title="Remove from saved">
+                    <i data-lucide="heart" style="width: 15px; height: 15px; fill: currentColor;"></i>
+                  </button>
+                </div>
+                <div class="uni-header-bottom-pill">
+                  <span class="uni-header-loc">${flag} ${inst.city}</span>
+                  <span class="uni-header-cricos">${inst.providerCode}</span>
+                </div>
               </div>
 
-              <div class="uni-title-row">
-                <div class="uni-name">${inst.shortName}</div>
-              </div>
-
-              <div class="uni-location">
-                <span style="font-size: 1em;">${flag}</span>
-                <span>${inst.city}, ${inst.country}</span>
-              </div>
-
-              <div style="padding: 0 1.25rem 0.75rem; display: flex; gap: 0.75rem; align-items: baseline; flex-wrap: wrap;">
-                <span style="font-family: var(--font-heading); font-weight: 800; font-size: 1rem; color: var(--accent-primary);">${inst.tuitionCurrency} $${tuitionFormatted}</span>
-                <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 500;">${isLanguage ? '/ week' : '/ year'}</span>
+              <div class="uni-card-body">
+                <div>
+                  <h3 class="uni-name">${inst.shortName}</h3>
+                  <div class="uni-full-name">${inst.name}</div>
+                </div>
+                <div class="uni-metrics-strip">
+                  <div class="uni-metric-item">
+                    <span class="m-val">${inst.tuitionCurrency} $${tuitionFormatted}</span>
+                    <span class="m-lbl">${isLanguage ? 'per week' : 'per year'}</span>
+                  </div>
+                  <div class="uni-metric-item">
+                    <span class="m-val">IELTS ${inst.minIelts || '6.5'}</span>
+                    <span class="m-lbl">English req.</span>
+                  </div>
+                  <div class="uni-metric-item">
+                    <span class="m-val">${inst.acceptanceRate || 75}%</span>
+                    <span class="m-lbl">acceptance</span>
+                  </div>
+                </div>
               </div>
 
               <div class="uni-footer">
-                <button class="btn btn-secondary btn-sm" onclick="UniExplorer.showModal('${inst.id}')" style="flex: 1;">
-                  Details
+                <button class="btn btn-secondary btn-sm" onclick="UniExplorer.showModal('${inst.id}')">
+                  Dossier
                 </button>
-                <button class="btn ${isTracked ? 'btn-secondary' : 'btn-primary'} btn-sm" 
-                        onclick="UniExplorer.applyViaUnipath('${inst.id}')"
-                        ${isTracked ? 'disabled style="opacity: 0.5;"' : ''}>
+                <button class="btn ${isTracked ? 'btn-applied' : 'btn-primary'} btn-sm"
+                        onclick="UniExplorer.applyViaUnipath('${inst.id}'); UniFavorites.render();"
+                        ${isTracked ? 'disabled' : ''}>
                   <i data-lucide="${isTracked ? 'check' : 'plus'}" style="width: 13px; height: 13px;"></i>
-                  ${isTracked ? 'Added' : 'Apply'}
+                  ${isTracked ? 'In Applications' : 'Apply'}
                 </button>
               </div>
-            </div>
+            </article>
           `;
         }).join('')}
       </div>
@@ -137,9 +154,9 @@ window.UniFavorites = {
   },
 
   clearAll() {
-    localStorage.removeItem(this.STORAGE_KEY);
+    localStorage.setItem(this.STORAGE_KEY, JSON.stringify([]));
     this.render();
-    App.showToast('All saved institutions cleared');
-    if (window.UniExplorer) window.UniExplorer.render();
+    if (window.UniExplorer) UniExplorer.render();
+    App.showToast('Cleared all saved institutions');
   }
 };

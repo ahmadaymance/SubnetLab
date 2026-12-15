@@ -53,6 +53,7 @@ window.App = {
     if (window.UniDeadlines) window.UniDeadlines.init();
     if (window.UniCompare) window.UniCompare.init();
     if (window.UniCostLiving) window.UniCostLiving.init();
+    if (window.UniAtlas) window.UniAtlas.init();
     if (window.UniTimeline) window.UniTimeline.init();
     if (window.UniFavorites) window.UniFavorites.init();
 
@@ -72,22 +73,17 @@ window.App = {
 
     // Command palette
     this.bindCommandPalette();
-
-    // Apply default dark theme if no saved preference
-    if (!localStorage.getItem('unipath_theme')) {
-      document.documentElement.setAttribute('data-theme', 'dark');
-    }
   },
 
-  // ═══════════════ SIDEBAR NAVIGATION ═══════════════
+  // ═══════════════ NAVIGATION (HEADER PILLS & MOBILE DRAWER) ═══════════════
   bindSidebarNavigation() {
-    const items = document.querySelectorAll('.sidebar-nav-item[data-tab]');
+    const items = document.querySelectorAll('.sidebar-nav-item[data-tab], .nav-pill-btn[data-tab], .mobile-drawer-item[data-tab]');
     items.forEach(item => {
       item.addEventListener('click', () => {
         const tabId = item.getAttribute('data-tab');
         this.switchTab(tabId);
 
-        // Close mobile sidebar
+        // Close mobile drawer
         const sidebar = document.getElementById('sidebar');
         if (sidebar) sidebar.classList.remove('mobile-open');
         const overlay = document.getElementById('sidebar-overlay');
@@ -130,8 +126,8 @@ window.App = {
   switchTab(tabId) {
     this.currentTab = tabId;
 
-    // Update sidebar active state
-    document.querySelectorAll('.sidebar-nav-item[data-tab]').forEach(item => {
+    // Update header pills, mobile drawer & legacy sidebar active states
+    document.querySelectorAll('.sidebar-nav-item[data-tab], .nav-pill-btn[data-tab], .mobile-drawer-item[data-tab]').forEach(item => {
       item.classList.toggle('active', item.getAttribute('data-tab') === tabId);
     });
 
@@ -196,12 +192,20 @@ window.App = {
     const stats = window.UniApplications.getCompletionStats();
 
     const statTotalEl = document.getElementById('stat-total-apps');
+    const statTotalViewEl = document.getElementById('stat-total-apps-view');
+    const navAppsBadge = document.getElementById('nav-apps-badge');
     const statCompleteEl = document.getElementById('stat-complete-apps');
     const statDocsEl = document.getElementById('stat-docs-uploaded');
 
     if (statTotalEl) statTotalEl.textContent = stats.total;
+    if (statTotalViewEl) statTotalViewEl.textContent = stats.total;
+    if (navAppsBadge) {
+      navAppsBadge.textContent = stats.total;
+      navAppsBadge.setAttribute('data-count', stats.total);
+    }
     if (statCompleteEl) statCompleteEl.textContent = stats.complete;
     if (statDocsEl) statDocsEl.textContent = `${stats.uploadedDocs}/${stats.totalDocs}`;
+    if (window.UniApplications.updateReadinessRing) window.UniApplications.updateReadinessRing();
   },
 
   // ═══════════════ STUDENT PROFILE ═══════════════

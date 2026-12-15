@@ -55,5 +55,14 @@ window.UniFinancials = {
     if (livingEl) livingEl.textContent = `AUD $${livingCost.toLocaleString()}`;
     if (tuitionEl) tuitionEl.textContent = `AUD $${tuition.toLocaleString()}`;
     if (oshcEl) oshcEl.textContent = `AUD $${oshcCost.toLocaleString()}`;
+
+    const segTuition = document.getElementById('fin-seg-tuition');
+    const segLiving = document.getElementById('fin-seg-living');
+    const segOshc = document.getElementById('fin-seg-oshc');
+    if (segTuition && segLiving && segOshc && totalRequiredAud > 0) {
+      segTuition.style.width = `${(tuition / totalRequiredAud) * 100}%`;
+      segLiving.style.width = `${(livingCost / totalRequiredAud) * 100}%`;
+      segOshc.style.width = `${((oshcCost + this.TRAVEL_ALLOWANCE) / totalRequiredAud) * 100}%`;
+    }
   }
 };

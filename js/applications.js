@@ -12,6 +12,7 @@ window.UniApplications = {
     const container = document.getElementById('applications-container');
     if (!container) return;
 
+    this.updateReadinessRing();
     const apps = window.UniDocuments.getApplications();
 
     if (apps.length === 0) {
@@ -323,5 +324,27 @@ window.UniApplications = {
     const uploadedDocs = apps.reduce((sum, a) => sum + a.documents.filter(d => d.uploaded).length, 0);
 
     return { total, complete, totalDocs, uploadedDocs };
+  },
+
+  updateReadinessRing() {
+    const stats = this.getCompletionStats();
+    const pct = stats.totalDocs > 0 ? Math.round((stats.uploadedDocs / stats.totalDocs) * 100) : 0;
+    const circle = document.getElementById('apps-readiness-circle');
+    const pctEl = document.getElementById('apps-readiness-pct');
+    const capEl = document.getElementById('apps-readiness-caption');
+
+    if (circle) {
+      const radius = 52;
+      const circumference = 2 * Math.PI * radius;
+      circle.style.strokeDasharray = `${circumference}`;
+      circle.style.strokeDashoffset = `${circumference - (pct / 100) * circumference}`;
+      circle.style.stroke = pct === 100 ? 'var(--eucalyptus)' : 'var(--brand)';
+    }
+    if (pctEl) pctEl.textContent = `${pct}%`;
+    if (capEl) {
+      capEl.textContent = stats.total === 0
+        ? 'Add an institution to start tracking documents.'
+        : `${stats.uploadedDocs} of ${stats.totalDocs} documents uploaded across ${stats.total} dossier${stats.total === 1 ? '' : 's'}.`;
+    }
   }
 };
