@@ -183,3 +183,25 @@
     gap: 1rem;
   }
 }
+
+/* ── Premium redesign layer ── */
+@media (max-width:1100px){
+  .main-content{padding:1.5rem 1.5rem 3rem}
+  .hero-showcase{padding:2.25rem}
+}
+@media (max-width:860px){
+  .sidebar{box-shadow:var(--shadow-lg)}
+  .main-content{padding:1.25rem 1rem 2.5rem}
+  .hero-showcase{padding:1.75rem 1.25rem;border-radius:22px}
+  .hero-main-heading{font-size:2rem}
+  .hero-cta-group .btn{flex:1 1 auto;justify-content:center}
+  .topbar-action-btn span:not(.notif-badge){display:none}
+  .topbar-search-hint{display:none}
+}
+@media (max-width:560px){
+  .hero-stats-strip{flex-wrap:wrap;gap:1rem}
+  .stat-divider{display:none}
+  .filter-bar{padding:.85rem}
+  .modal-card{border-radius:18px}
+  .uni-card{border-radius:16px}
+}

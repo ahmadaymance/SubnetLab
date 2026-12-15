@@ -117,3 +117,14 @@
   color: var(--accent-danger);
   border-color: rgba(248, 113, 113, 0.15);
 }
+
+/* ── Premium redesign layer ── */
+.kanban-column{background:var(--bg-subtle);border:1px solid var(--border-subtle);border-radius:16px}
+.column-title{font-weight:700;letter-spacing:-.02em}
+.column-count{background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:999px;font-weight:650}
+.kanban-item{background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:12px;box-shadow:var(--shadow-xs);transition:all .2s}
+.kanban-item:hover{transform:translateY(-2px);box-shadow:var(--shadow-md);border-color:var(--border-strong)}
+.kanban-item-title{font-weight:650}
+.kanban-item-subtitle{color:var(--text-muted)}
+.kanban-progress-bar{background:var(--bg-subtle);border-radius:999px}
+.kanban-progress-fill{background:var(--brand-gradient);border-radius:999px}
