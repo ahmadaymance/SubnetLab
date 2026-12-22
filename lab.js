@@ -1,0 +1,180 @@
+const $ = id => document.getElementById(id);
+const names=['R1','SW1','PC1','PC2','PC3'];
+const ips=['192.168.10.1','Layer 2 switch','192.168.10.11','192.168.10.12','192.168.20.13'];
+const ports=['Gi0/1','','Fa0/1','Fa0/2','Fa0/3'];
+const points=[[420,46],[420,151],[139,277],[420,277],[701,277]];
+const mint='#b8f85c';
+const initial=()=>({vlans:{1:'default'},assigned:[1,1,1,1,1],up:[true,true,true,true,true],access:[],router:true});
+let state=initial(),selected=1,mode='',target,historyList=[],cursor=0;
+const goals=['Create VLAN 10 for Engineering','Create VLAN 20 for Sales','Assign Fa0/1 and Fa0/2 to VLAN 10','Assign Fa0/3 to VLAN 20'];
+const access=(port,vlan)=>['interface fa0/'+port,'switchport mode access','switchport access vlan '+vlan,'no shutdown','exit'];
+const examples=[['vlan 10','name Engineering'],['vlan 20','name Sales'],[...access(1,10),...access(2,10)],access(3,20)];
+const repairGoals=['Bring the R1 uplink online','Enable switch port Fa0/1','Move Fa0/2 back to VLAN 10','Restore connectivity between PC1 and PC2'];
+const repairExamples=[['interface gi0/0','no shutdown'],['interface fa0/1','no shutdown'],access(2,10),['show vlan brief']];
+function load(key){
+ try{return JSON.parse(localStorage.getItem('subnetlab:'+key))}catch{return null}
+}
+function save(key,data){
+ try{localStorage.setItem('subnetlab:'+key,JSON.stringify(data))}
+ catch{$('storage').textContent='Unable to save'}
+}
+const sessions=load('labs')||[initial(),repairState()];
+function repairState(){
+ const s=initial();
+ s.vlans={1:'default',10:'Engineering',20:'Sales'};
+ s.assigned=[10,1,10,20,20];s.access=[true,false,true,true,true];
+ s.router=false;s.up[2]=false;
+ return s;
+}
+let lab=0;
+$('lab').onchange=()=>{
+ lab=Number($('lab').value);state=sessions[lab];
+ $('heading').textContent=lab?'Restore connectivity':'VLAN segmentation';
+ $('brief').textContent=lab?'Find the disabled links and misplaced port. Restore Engineering access to R1 while keeping Sales isolated.':'Separate the Engineering and Sales teams into two VLANs on SW1.';
+ $('tip').hidden=true;$('hint').lastChild.textContent='Show hint';
+ select(1);
+};
+$('nextLab').onclick=()=>{$('lab').value='1';$('lab').onchange()};
+const commands=[
+ ['enable','Enter privileged EXEC mode'],['configure terminal','Enter global configuration mode'],
+ ['vlan 10','Create or select a VLAN on SW1'],['name Engineering','Name the current VLAN'],
+ ['interface fa0/1','Select a switch port. R1 uses Gi0/0.'],['switchport mode access','Set a switch port to access mode'],
+ ['switchport access vlan 10','Assign an existing VLAN'],['shutdown / no shutdown','Disable or enable the selected interface'],
+ ['exit / end','Go back one level or return to privileged EXEC'],
+ ['show vlan brief','List switch VLANs and ports'],['show ip interface brief','List interfaces and link states'],
+ ['show running-config','Inspect the current configuration'],['ipconfig','Show PC settings'],['ping 192.168.10.12','Test simulated reachability from a PC or R1']
+];
+function row(a,b){return '<div class="row"><strong>'+a+'</strong><span>'+b+'</span></div>'}
+$('reference').innerHTML=commands.map(c=>row(...c)).join('');
+lucide.createIcons();
+document.querySelectorAll('nav button').forEach(btn=>btn.onclick=()=>{
+ document.querySelectorAll('main').forEach(m=>m.hidden=m.id!==btn.dataset.page);
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b===btn));
+});
+function up(i){return state.up[i] && (i!==0 || state.router)}
+function reachable(a,b){
+ return a===b || (up(a)&&up(b)&&state.assigned[a]===state.assigned[b]&&ips[a].split('.')[2]===ips[b].split('.')[2]);
+}
+function node(i){
+ const [x,y]=points[i],active=i===selected;
+ const color=active?mint:i===0?'#b399ff':'#7cbcff';
+ const [router,sw,pc]=hardware;
+ return `<g class="node" tabindex="0" role="button" aria-label="Select ${names[i]}" data-id="${i}" transform="translate(${x} ${y})">
+ <rect class="halo" x="-55" y="-32" width="110" height="64" rx="14" stroke="${active?mint:'transparent'}" fill="${active?'#123b39':'#0c1421'}"/>
+ <g transform="scale(.83)">${i===0?router:i===1?sw:pc}</g>
+ <text x="${i<2?68:0}" y="${i<2?0:46}" text-anchor="${i<2?'start':'middle'}">${names[i]}</text>
+ <text class="ip" x="${i<2?68:0}" y="${i<2?18:64}" text-anchor="${i<2?'start':'middle'}">${ips[i]}</text></g>`;
+}
+function render(){
+ save("labs",sessions);save("exercise",lab);
+ const links=[0,2,3,4].map(i=>{
+ const [x,y]=points[i],d=i===0?'M420 77V120':`M${420+(i-3)*30} 182 V209 H${x} V245`;
+ const color=up(i)?mint:'#ff8294';
+ return `<path d="${d}" fill="none" stroke="${color}" opacity=".5" stroke-width="2"/>${up(i)?'<path class="packet" d="'+d+'" stroke="'+color+'" stroke-width="3" fill="none"/>':''}
+ <circle cx="${x}" cy="${i?245:77}" r="4" fill="${color}"/><text class="port" x="${x+13}" y="${i?234:103}">${ports[i]}${i?' · V'+state.assigned[i]:''}</text>`;
+ }).join('');
+ $('diagram').innerHTML=links+names.map((_,i)=>node(i)).join('');
+ const assigned=(i,v)=>state.access[i]&&state.assigned[i]===v&&up(i);
+ const checks=lab?[up(0)&&state.assigned[0]===10,up(2),assigned(3,10),reachable(2,3)&&reachable(0,2)&&!reachable(2,4)]:[!!state.vlans[10],!!state.vlans[20],assigned(2,10)&&assigned(3,10),assigned(4,20)];
+ const n=checks.filter(Boolean).length,next=checks.findIndex(x=>!x);
+ $('score').textContent=n+'/4';$('progress').style.width=n*25+'%';
+ $('nextLab').hidden=!!lab||n!==4;
+ $('steps').innerHTML=(lab?repairGoals:goals).map((g,i)=>`<div class="task ${checks[i]?'done':i===next?'next':''}"><span>${checks[i]?'✓':i+1}</span>${g}</div>`).join('');
+ const device=lab&&next===0&&!state.router?0:1;
+ let hint=(lab?repairExamples:examples)[next];
+ if(lab&&next===0&&state.router)hint=['interface gi0/1','no shutdown','switchport access vlan 10'];
+ if(lab&&next===3)hint=['show vlan brief','Check Fa0/1 and Fa0/2 in VLAN 10, Fa0/3 in VLAN 20.'];
+ const start=selected!==device||!mode?['enable','configure terminal']:mode==='exec'?['configure terminal']:mode==='config'?[]:['exit'];
+ $('tip').textContent=next<0?'Lab complete! Test connectivity.':['Select '+names[device],...(lab&&next===3?['end']:start),...hint].join('\n');
+ const i=selected;
+ $('details').innerHTML='<h3>'+names[i]+' · '+(i===0?'Router':i===1?'Switch':'Workstation')+'</h3>'+(i===1?[0,2,3,4].map(k=>row(ports[k]+' → '+names[k],(up(k)?'Up':'Down')+' · VLAN '+state.assigned[k])).join(''):row('IPv4',ips[i]+'/24')+row('Switch port',ports[i])+row('VLAN',state.assigned[i])+row('Link',up(i)?'Up':'Down'));
+ $('session').textContent=names[i];
+ $('prompt').textContent=names[i]+({'':'>',exec:'#',config:'(config)#',vlan:'(config-vlan)#',port:'(config-if)#'}[mode]);
+}
+function select(i){
+ selected=i;mode='';cursor=historyList.length;
+ $('cmd').value='';$('log').textContent='Connected to '+names[i]+'. Type ? for available commands.\n';
+ render();$('cmd').focus({preventScroll:true});
+}
+$('diagram').onclick=e=>{const n=e.target.closest('.node');if(n)select(+n.dataset.id)};
+$('diagram').onkeydown=e=>{if(e.key==='Enter'||e.key===' ')e.target.closest('.node')?.dispatchEvent(new MouseEvent('click',{bubbles:true}))};
+function execute(raw){
+ const c=raw.toLowerCase().replace(/\s+/g,' '), sw=selected===1,pc=selected>1;
+ const invalid='% Unsupported command in this mode. Type ? for help.';
+ if(c==='?')return pc?'ipconfig · ping <address>':({
+ '':'enable · show ip interface brief · ping <address>',
+ exec:'configure terminal · show running-config · show ip interface brief · exit',
+ config:'interface <port> · exit · end'+(sw?' · vlan <id>':''),
+ vlan:'name <label> · exit · end',port:'shutdown · no shutdown · exit · end'+(sw?' · switchport mode access · switchport access vlan <id>':'')
+ })[mode]+(sw&&!['config','port','vlan'].includes(mode)?' · show vlan brief':'');
+ if(pc&&c==='ipconfig')return 'IPv4 address: '+ips[selected]+'\nSubnet mask: 255.255.255.0';
+ if(!sw&&c.startsWith('ping ')){
+ const to=ips.indexOf(c.slice(5));
+ return to>=0&&to!==1&&reachable(selected,to)?'Reply from '+ips[to]+': 32 bytes, time<1ms':'Destination unreachable.';
+ }
+ if(pc)return invalid;
+ if(c==='exit'){mode=({port:'config',vlan:'config',config:'exec',exec:'','':''})[mode];return}
+ if(c==='end'&&mode){mode='exec';return}
+ if(!mode&&['enable','en'].includes(c)){mode='exec';return}
+ if(mode==='exec'&&['configure terminal','conf t'].includes(c)){mode='config';return}
+ const indexes=sw?[0,2,3,4]:[0];
+ if(!mode||mode==='exec'){
+ if(sw&&c==='show vlan brief')return 'ID    Name                 Ports\n'+Object.entries(state.vlans).map(([v,name])=>v.padEnd(6)+name.padEnd(21)+indexes.filter(i=>state.assigned[i]===+v).map(i=>ports[i]).join(', ')).join('\n');
+ if(['show ip interface brief','sh ip int br'].includes(c))return indexes.map(i=>(sw?ports[i]:'Gi0/0')+'   '+(sw?'unassigned':ips[0])+'   '+(up(i)?'up':'down')).join('\n');
+ if(mode==='exec'&&c==='show running-config')return (sw?Object.entries(state.vlans).map(([v,n])=>'vlan '+v+'\n name '+n+'\n').join(''):'')+indexes.map(i=>'interface '+(sw?ports[i]:'Gi0/0')+'\n '+(sw?(state.access[i]?'switchport mode access\n ':'')+'switchport access vlan '+state.assigned[i]:'ip address '+ips[0]+' 255.255.255.0')+'\n '+((sw?state.up[i]:state.router)?'no shutdown':'shutdown')).join('\n');
+ }
+ if(['config','port','vlan'].includes(mode)){
+ if(sw&&/^vlan \d+$/.test(c)){
+ const v=Number(c.slice(5));if(v<1||v>4094)return '% VLAN range is 1–4094';
+ target=v;state.vlans[v]??='VLAN'+String(v).padStart(4,'0');mode='vlan';return
+ }
+ if(/^int(erface)? /.test(c)){
+ const port=c.split(' ').slice(1).join('').replace('fastethernet','fa').replace('gigabitethernet','gi');
+ const i=sw?ports.findIndex(p=>p.toLowerCase()===port):port==='gi0/0'?0:-1;
+ if(i<0)return '% No such interface';
+ target=i;mode='port';return
+ }}
+ if(mode==='vlan'&&/^name [\w-]{1,32}$/.test(c)){state.vlans[target]=raw.split(/\s+/)[1];return}
+ if(mode==='port'){
+ if(['shutdown','no shutdown','shut','no shut'].includes(c)){
+ if(sw)state.up[target]=c.startsWith('no');else state.router=c.startsWith('no');return
+ }
+ if(sw&&c==='switchport mode access'){state.access[target]=true;return}
+ if(sw&&/^switchport access vlan \d+$/.test(c)){
+ const v=Number(c.split(' ').pop());if(!state.vlans[v])return '% Create VLAN '+v+' first.';
+ state.assigned[target]=v;return
+ }}
+ return invalid;
+}
+$('cli').onsubmit=e=>{
+ e.preventDefault();const raw=$('cmd').value.trim();if(!raw)return;
+ historyList.push(raw);cursor=historyList.length;
+ const output=execute(raw);
+ $('log').textContent+=$('prompt').textContent+' '+raw+'\n'+(output?output+'\n':'');
+ $('cmd').value='';render();$('screen').scrollTop=$('screen').scrollHeight;
+};
+$('cmd').onkeydown=e=>{
+ if(['ArrowUp','ArrowDown'].includes(e.key)){
+ e.preventDefault();cursor=Math.max(0,Math.min(historyList.length,cursor+(e.key==='ArrowUp'?-1:1)));$('cmd').value=historyList[cursor]||'';
+ }};
+$('screen').onclick=()=>$('cmd').focus();
+$('clear').onclick=()=>{$('log').textContent='';$('cmd').focus()};
+$('hint').onclick=()=>{$('tip').hidden=!$('tip').hidden;$('hint').lastChild.textContent=$('tip').hidden?'Show hint':'Hide hint'};
+$('reset').onclick=()=>{if(confirm('Reset all devices and clear the console?')){state=sessions[lab]=lab?repairState():initial();historyList=[];select(1)}};
+$('expand').onclick=()=>document.body.classList.toggle('full');
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.body.classList.remove('full')});
+$('test').onclick=()=>{
+ $('pairs').innerHTML='<p>Simulated ping · No inter-VLAN routing</p>'+[[2,3],[2,4],[3,4],[0,2],[0,3],[0,4]].map(([a,b])=>row(names[a]+' → '+names[b],reachable(a,b)?'<em class="good">Reachable</em>':'<em class="bad">Unreachable</em>')).join('');
+ $('results').showModal();
+};
+function calculate(){
+ const input=$('address').value.trim();
+ const [ip,prefix]=input.split('/'),octets=ip.split('.').map(Number);
+ if(!/^(\d{1,3}\.){3}\d{1,3}\/\d{1,2}$/.test(input)||octets.some(x=>x>255)||+prefix>32){$('answer').textContent='Enter a valid IPv4 address with a prefix from 0 to 32.';return}
+ const size=2**(32-prefix),start=Math.floor(octets.reduce((a,x)=>256*a+x,0)/size)*size;
+ const format=n=>[24,16,8,0].map(s=>(n>>>s)&255).join('.');
+ const edge=size>2?1:0;
+ $('answer').innerHTML=row('Network',format(start))+row('Subnet mask',format(2**32-size))+row('Wildcard mask',format(size-1))+row('Broadcast',edge?format(start+size-1):'None')+row('Usable range',format(start+edge)+' – '+format(start+size-1-edge))+row('Usable addresses',(size-2*edge).toLocaleString());
+}
+$('calc').onsubmit=e=>{e.preventDefault();calculate()};
+calculate();$("lab").value=load("exercise")||0;$("lab").onchange();

@@ -1,0 +1,102 @@
+body{background:radial-gradient(ellipse at 12% 0%,#112339,transparent 44%),#080e19;min-height:100vh}
+header{background:#0b1220ed;gap:4vw}
+.brand svg{filter:drop-shadow(0 0 9px #50ebc452)}
+section{background:linear-gradient(120deg,#142133,#0f1929);box-shadow:0 9px 26px #03081240,inset 0 1px #ffffff04}
+.primary{box-shadow:0 4px 22px #50ebc421}
+.project{display:flex;align-items:center;gap:8px}
+.project select{font:700 29px "Segoe UI",sans-serif;letter-spacing:-1px;background:none;color:white;border:0;max-width:42vw;cursor:pointer}
+.project option{background:#111c2c;font-size:16px}
+#rename{padding:6px;background:none;border:none;color:var(--soft)}
+#studio .title{margin-bottom:20px}
+#studio .layout{grid-template-columns:minmax(0,1fr) 325px}
+#board .canvas{background:radial-gradient(circle,#38537085 1px,transparent 1px) center/21px 21px,radial-gradient(ellipse at 50% 48%,#11293b,#0a1322 78%)}
+#map{display:block;width:100%;height:clamp(400px,49vh,660px);touch-action:none;user-select:none}
+#zoom{margin-left:6px}
+#wire{padding:7px 12px;border:1px solid #374760;color:#c5d6ea}
+#wire.on{color:var(--mint);border-color:currentColor;background:#113633}
+#board.large{position:fixed;inset:12px;z-index:5;box-shadow:0 0 0 40px #060b15}
+.large #map{height:calc(100dvh - 80px)}
+#notice{position:absolute;bottom:10px;right:16px;color:var(--mint);font-size:12px;pointer-events:none}
+#palette{display:flex;gap:9px}
+#palette button{padding:10px 0;flex:1;flex-direction:column;gap:4px;cursor:grab;touch-action:none}
+#palette svg{width:65px;height:47px}
+#palette button:hover{border-color:var(--mint)}
+#studio aside p{font-size:13px;margin:12px 0 0}
+#inspect h3{margin:0;font-size:19px;display:flex;align-items:center;gap:10px}
+#inspect h3 svg{width:55px;height:44px}
+#inspect button{width:100%;margin-top:10px;justify-content:center}
+#inspect .portRow{margin:0;padding:11px 0;background:none;border:none;border-bottom:1px solid var(--line);justify-content:space-between;border-radius:0;font:13px var(--mono)}
+.portRow span{color:var(--soft)}
+#inspect label{display:block;color:var(--soft);margin:12px 0}
+#inspect input{width:100%;margin-top:6px;background:#091322;border:1px solid var(--line);padding:9px;border-radius:6px}
+#shell{background:#070d17;padding:16px 21px;height:210px;overflow:auto;cursor:text}
+#output{color:#b8cce3}#ps,#input{font:14px/1.65 var(--mono);color:var(--mint)}
+#input{border:none;outline:none;background:none;padding:0 6px;flex:1;min-width:0;color:white}
+#host{color:var(--mint)}
+.unit{cursor:grab;outline:none}.unit:active{cursor:grabbing}
+.unit .ring{transition:stroke .2s,fill .2s}
+.unit:hover .ring,.unit:focus .ring{stroke:#edf6ff}
+.unit text{font:600 14px var(--mono);fill:#edf5ff;paint-order:stroke;stroke:#0b1727;stroke-width:4px}
+.unit .sub{font:12px var(--mono);fill:#a4bad3}
+.flow{animation:transmit 2.8s linear infinite;stroke-dasharray:4 96;filter:drop-shadow(0 0 4px #49ffcf)}
+@keyframes transmit{to{stroke-dashoffset:-100}}
+.ghost{position:fixed;width:80px;height:60px;z-index:10;pointer-events:none;transform:translate(-50%,-50%);filter:drop-shadow(0 6px 16px #000)}
+#pairs{max-height:70vh;overflow:auto}
+@media(max-width:1000px){#studio .layout{grid-template-columns:1fr}#studio aside{display:contents}#studio .left{display:contents}#studio aside section:first-child{grid-row:1}#studio aside section:first-child h2,#studio aside section:first-child p{display:none}#studio aside section:first-child .pad{padding:7px}#palette button{flex-direction:row;padding:2px;justify-content:center}#palette svg{width:36px;height:34px}#studio .terminal{grid-row:3}}
+@media(max-width:760px){header{height:auto;flex-direction:column;gap:6px;padding:10px 0 0}nav{width:100%;gap:0;justify-content:space-evenly}nav button{padding:12px 2px;font-size:11px}nav svg{display:none}.project select{max-width:75vw;font-size:24px}#map{height:290px}#counts{display:none}.unit text{font-size:21px}.unit .sub{font-size:17px}#notice{font-size:10px;max-width:60%}#studio .layout{gap:11px}}
+@media(prefers-reduced-motion:reduce){.flow{animation:none}}
+#inspect select{background:#0b1727;color:var(--mint);border:1px solid #344860;border-radius:7px;padding:7px 12px}
+#wire.on svg{animation:pulseWire 1.5s ease-in-out infinite}
+@keyframes pulseWire{50%{opacity:.45;transform:scale(.9)}}
+#inspect h3{animation:enter .22s ease-out}
+dialog[open]{animation:enter .22s ease-out}
+button:active{transform:scale(.97)}
+@media(prefers-reduced-motion:reduce){#wire.on svg,#inspect h3,dialog[open]{animation:none}}
+[data-link] path:not(:first-child){pointer-events:none}
+#simulate{background:#241f40;color:#cebcff;border-color:#574781}
+#simulate:hover,#simulate[aria-pressed=true]{background:#44366a;color:white}
+.watching aside,.watching .flow,.watching #wire,.watching #zoom,.watching .terminal{display:none!important}
+#studio.watching .canvas{background-color:#091023}
+#studio.watching #map{height:clamp(450px,61vh,740px);pointer-events:none}
+#studio.watching #board h2:after{content:"SIMULATION";font:11px var(--mono);margin-left:auto;color:#c5a3ff;letter-spacing:1px}
+#player{animation:enter .23s ease-out}
+#player label{display:block;font-size:12px;color:var(--soft);margin-bottom:12px}
+#player select{padding:10px;border:1px solid #33425b;border-radius:8px;background:#0b1626;color:#e6efff}
+#player label select{display:block;width:100%;margin-top:5px}
+.transport{display:flex;gap:6px;margin:17px 0 12px}
+.transport button,.transport select{padding:9px;flex:1;justify-content:center}
+#player .transport select{padding:6px}
+.transport button:disabled{opacity:.45;cursor:default}
+#played{height:100%;background:var(--mint);transition:width .25s}
+#status{font-size:13px;margin:12px 0 18px;line-height:1.5}
+#events{overflow:auto;max-height:240px;margin-top:10px}
+#events>div{background:#0d1829;padding:10px;border-left:2px solid #ac92f2;margin-bottom:7px;font:600 13px "Segoe UI",sans-serif;border-radius:4px}
+#events>div>div{font:11px/1.6 var(--mono);white-space:pre-wrap;color:#afc4de;margin-top:5px}
+.lit path:nth-child(2){stroke:#be9dff;stroke-width:3;filter:drop-shadow(0 0 5px #ad86ff)}
+#envelope{filter:drop-shadow(0 0 8px currentColor)}
+@media(max-width:1000px){#studio .title{flex-wrap:wrap}#studio .title>div{width:100%}#studio.watching #map{height:300px}#player .pad{padding:12px}#player label{display:inline-block;width:32%}}
+@media(max-width:550px){#studio .title button{font-size:11px;padding:9px;gap:4px}#studio .title{gap:6px}#studio.watching #map{height:240px}#studio .title button svg{display:none}#studio .title #rename svg{display:block}}
+#demo{width:100%;margin-top:12px;justify-content:center;color:#cbbaff}
+#routing h2{height:42px}
+#routeDevice,#scenarios button{background:#1d2c43;border:1px solid #344968;color:#cce1ff;padding:6px 10px;border-radius:7px;font-size:12px}
+#routeDevice{margin-left:auto}
+.routeItem{display:grid;grid-template-columns:1fr 1.5fr 1.5fr 1fr 1fr;font:13px var(--mono);padding:7px 18px;align-items:center;gap:5px}
+.routeItem.labels{font:12px "Segoe UI",sans-serif;color:#9fb3cb;background:#0d1726}
+#routeRows{max-height:146px;overflow:auto;padding:4px 0;color:#d9eaff}
+.route-C{color:#55edca}.route-R{color:#ffc579}.route-O{color:#bf9aff}.route-S{color:#87caff}
+@keyframes learned{from{background:#39e3bb42;transform:translateY(3px)}}
+.learned{animation:learned .65s ease-out}
+#scenarios{display:flex;gap:6px;margin-top:12px}
+#scenarios button{flex:1;justify-content:center}
+#scenarios button:hover{background:#324861}
+#scenarios #blocked{color:#ffadb7}
+#scenarios #allowed{color:#65efc9}
+[data-verdict]{--decision:#eeb472}
+[data-verdict="Blocked"]{--decision:#ff7289}
+[data-verdict="Allowed"]{--decision:#50ebc4}
+#events [data-verdict]{border-color:var(--decision);color:var(--decision)}
+.unit.lit .ring{stroke:var(--decision);stroke-width:4;filter:drop-shadow(0 0 14px var(--decision))!important}
+#events{max-height:205px}
+@media(max-width:1000px){#studio .terminal{grid-row:auto}}
+@media(max-width:620px){.routeItem{padding:6px;font-size:10px;grid-template-columns:1fr 1.6fr 1.5fr .8fr 1fr;overflow-wrap:anywhere}.routeItem.labels{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.learned{animation:none}}
