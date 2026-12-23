@@ -16,6 +16,8 @@ const active=(d,i)=>{const p=d.ports[i];return p.up&&(!!p.loop||!!live(linkAt(d,
 const radio=(d,i)=>d.model===5&&i===0;
 const wireless=l=>l.some(([id,i])=>radio(node(id),i));
 const free=d=>d.ports.findIndex((p,i)=>!virtual(p)&&!radio(d,i)&&!linkAt(d,i));
+// Devices without a working link show dark screens and lights.
+const idle=d=>!(d.model===5&&d.ports[0].up)&&!d.ports.some((_,i)=>active(d,i));
 const saveNet=()=>save('networks',db);
 function add(model,x,y){
  const t=[0,1,2,2,0,0,2][model];
@@ -45,6 +47,7 @@ function sample(){
 }
 if(!net)sample();
 // A separate saved project keeps existing topologies and edits intact.
+$('starter').onclick=e=>{const b=e.target.closest('[data-example]');if(b)$(b.dataset.example).click()};
 $('demo').onclick=()=>example('branch');
 $('allowed').onclick=()=>example('ospf');
 $('blocked').onclick=()=>example('rip');
@@ -97,23 +100,51 @@ function open(i){
 }
 $('projects').onchange=e=>open(+e.target.value);
 $('new').onclick=()=>{db.list.push(blank('Network '+(db.list.length+1)));open(db.list.length-1)};
-$('rename').onclick=()=>{const name=prompt('Network name',net.name)?.trim();if(name){net.name=name.slice(0,40);projects();saveNet()}};
+$('rename').onclick=async()=>{const name=await ask('Rename network',{value:net.name,ok:'Rename'});if(name){net.name=name.slice(0,40);projects();saveNet()}};
 $('palette').innerHTML=types.map((t,i)=>`<button data-type="${i}">${svg(icons[i])}${t}</button>`).join('');
 function curve(l){
  const [a,b]=l.map(([id])=>node(id)),m=(a.y+b.y)/2;
  return `M${a.x} ${a.y} C${a.x} ${m+30},${b.x} ${m-30},${b.x} ${b.y}`;
 }
+// Each cable end sits where the cord leaves the device and its name tag.
+function tips(l){
+ const [a,b]=l.map(([id])=>node(id)),m=(a.y+b.y)/2;
+ const at=t=>{const u=1-t;return [u**3*a.x+3*u*u*t*a.x+3*u*t*t*b.x+t**3*b.x,u**3*a.y+3*u*u*t*(m+30)+3*u*t*t*(m-30)+t**3*b.y]};
+ return [a,b].map((d,end)=>{
+ let p=at(.5);
+ for(let t=.5;t>0;t-=.02){const q=at(end?1-t:t);if(Math.abs(q[0]-d.x)<56&&q[1]>d.y-44&&q[1]<d.y+(d.t===2?86:70))break;p=q}
+ return p;
+ });
+}
+const spot=p=>`translate(${p.map(n=>n.toFixed(1))})`;
+// Access cables take their VLAN color, and trunks are drawn thicker.
+const access=l=>l.map(([id,i])=>[node(id),node(id).ports[i]]).filter(([d])=>d.t===1);
+const tint=l=>vlanTint(access(l).find(([,p])=>!p.trunk&&p.v>1)?.[1].v);
+function glow(d,i,on){
+ const l=linkAt(d,d.ports[i].parent??i);
+ $('map').querySelector('[data-link="'+net.links.indexOf(l)+'"]')?.classList.toggle('hot',on);
+}
+function traceable(el,d,i){
+ el.onpointerenter=el.onfocus=()=>glow(d,i,true);el.onpointerleave=el.onblur=()=>glow(d,i,false);
+}
 function draw(){
  $('counts').textContent=net.nodes.length+' device'+(net.nodes.length===1?'':'s')+' · '+net.links.length+' link'+(net.links.length===1?'':'s');
+ const placed=[];
  $('map').innerHTML=net.links.map((l,i)=>{
  const path=curve(l);
- return `<g class="${wireless(l)?'air':''}" data-link="${i}" fill="none" style="cursor:pointer"><path d="${path}" stroke="transparent" stroke-width="18"/>${cord(path,(live(l)?'':'down')+(l===cable?' held':''))}${live(l)?'<path class="flow" d="'+path+'" pathLength="100"/>':''}</g>`;
+ return `<g class="${wireless(l)?'air':''}" data-link="${i}" fill="none" style="cursor:pointer"><path d="${path}" stroke="transparent" stroke-width="18"/>${cord(path,(live(l)?'':'down')+(l===cable?' held':'')+(access(l).some(([,p])=>p.trunk)?' trunk':''),tint(l))}${live(l)?'<path class="flow" d="'+path+'" pathLength="100"/>':''}${wireless(l)?'':tips(l).map((p,k)=>{
+ const d=node(l[k][0]),q=d.ports[l[k][1]],left=node(l[1-k][0]).x<d.x;
+ // A label that would land on another one from the same device goes below its cable.
+ const low=placed.some(o=>o.d===d&&o.left===left&&Math.hypot(o.p[0]-p[0],o.p[1]-p[1])<22);placed.push({d,left,p});
+ return `<g class="tip ${live(l)?'':'dark'} ${d===current||l===cable?'named':''}" transform="${spot(p)}"><circle r="4.5"/><text x="${left?-7:7}" y="${low?18:-8}" text-anchor="${left?'end':'start'}">${q.name}</text></g>`;
+ }).join('')}</g>`;
  }).join('')+net.nodes.map(d=>{
  const active=start?d===start:d===current;
- return `<g class="unit ${active?'picked':''}" data-node="${d.id}" tabindex="0" role="button" aria-label="${d.name}" transform="translate(${d.x} ${d.y})"><rect class="ring" x="-55" y="-39" width="110" height="78" rx="6"/>
+ return `<g class="unit ${active?'picked':''} ${idle(d)?'idle':''}" data-node="${d.id}" tabindex="0" role="button" aria-label="${d.name}" transform="translate(${d.x} ${d.y})"><rect class="ring" x="-55" y="-39" width="110" height="78" rx="6"/>
  ${icons[d.model??d.t]}
  <g transform="translate(0 43)">${nameTag(d.name,d.t===2?d.ports[0].ip||'No IP':'')}</g></g>`;
- }).join('')+(net.nodes.length?'':'<text class="emptyHint" x="450" y="218">Add a device to start building</text>');
+ }).join('');
+ $('starter').hidden=!!net.nodes.length;
 }
 function serviceControls(d){
  const pane=$('inspect');
@@ -125,7 +156,7 @@ function serviceControls(d){
    append('<button id="renew">Get address via DHCP</button>');
    bound('renew',()=>{
      const lease=engine.dhcp(d);
-     if(lease.error)return alert(lease.error);
+     if(lease.error)return tell(lease.error);
      const text=lease.commit();refresh();notice(text);
    });
  }
@@ -142,7 +173,7 @@ function serviceControls(d){
      for(const line of $('records').value.trim().split('\n')){
        if(!line.trim())continue;
        const [name,ip,extra]=line.trim().toLowerCase().split(/\s+/);
-       if(extra||!/^[a-z0-9][a-z0-9.-]*$/.test(name)||!valid(ip)||records.some(r=>r.name===name))return alert('Use a unique hostname and IPv4 address on each line.');
+       if(extra||!/^[a-z0-9][a-z0-9.-]*$/.test(name)||!valid(ip)||records.some(r=>r.name===name))return tell('Use a unique hostname and IPv4 address on each line.');
        records.push({name,ip});
      }
      Object.assign(d,{records,serveDNS:$('serveDNS').checked,http:$('serveHTTP').checked,page:$('pageBody').value});
@@ -167,9 +198,9 @@ function serviceControls(d){
    $('ssid').value=d.ssid;$('radioIp').value=p.ip+'/'+p.bits;$('radioDns').value=pool?.dns||'';$('radioPool').checked=!!pool;
    bound('radioSave',()=>{
      const ssid=$('ssid').value.trim(),ip=cidr($('radioIp').value.trim()),dns=$('radioDns').value.trim();
-     if(!ssid||!ip||ip.bits>30||dns&&!valid(dns))return alert('Enter an SSID, a gateway with prefix /0–30 and an optional DNS address.');
+     if(!ssid||!ip||ip.bits>30||dns&&!valid(dns))return tell('Enter an SSID, a gateway with prefix /0–30 and an optional DNS address.');
      const size=2**(32-ip.bits),base=Math.floor(number(ip.ip)/size)*size;
-     if(number(ip.ip)===base||number(ip.ip)===base+size-1)return alert('Choose a usable gateway address.');
+     if(number(ip.ip)===base||number(ip.ip)===base+size-1)return tell('Choose a usable gateway address.');
      d.ssid=ssid;Object.assign(p,ip);
      d.pools=(d.pools||[]).filter(a=>a.name!=='WiFi');
      if($('radioPool').checked)d.pools.push({name:'WiFi',ip:[24,16,8,0].map(n=>(base>>>n)&255).join('.'),bits:p.bits,gateway:p.ip,dns});
@@ -186,7 +217,7 @@ function serviceControls(d){
    if(!routers.length)$('associate').textContent='Add a Wi-Fi router first';
    bound('disconnect',()=>{net.links=net.links.filter(a=>a!==l);refresh()});
    bound('associate',()=>{
-     if(l&&!ap)return alert('Disconnect the Ethernet cable first.');
+     if(l&&!ap)return tell('Disconnect the Ethernet cable first.');
      const r=node(+$('ssidList').value);
      net.links=net.links.filter(a=>a!==l);net.links.push([[d.id,0],[r.id,0]]);
      const lease=engine.dhcp(d);
@@ -241,22 +272,23 @@ function inspect(){
  const d=current;
  if(!d){$('inspect').textContent='Select a device or cable to inspect it.';return}
  const p=d.ports[0];
- $('inspect').innerHTML=`<h3>${svg(icons[d.model??d.t])}<span>${d.name}<small>${types[d.model??d.t]}</small></span></h3>`+
+ $('inspect').innerHTML=`<h3 class="${idle(d)?'idle':''}">${svg(icons[d.model??d.t])}<span>${d.name}<small>${types[d.model??d.t]}</small></span></h3>`+
  (d.t!==2?'<div class="portsTitle">Interfaces <span>'+d.ports.filter((_,i)=>active(d,i)).length+' / '+d.ports.length+' up</span></div>'+faceplate(d):'')+
  (d.t===2?`<form id="pcform" style="display:block"><label>IPv4 / prefix<input id="ipv4" value="${p.ip?p.ip+'/'+p.bits:''}" placeholder="192.168.1.10/24"></label><label>Default gateway<input id="gateway" value="${d.gateway||''}"></label><button>Apply settings</button></form>`:
  d.ports.map((p,i)=>{
  const l=linkAt(d,i);
  if(d.t===1&&!l&&!p.ip&&p.up&&i>=3&&p.v===1&&!p.trunk)return '';
- return `<button class="portRow ${level==='port'&&port===p?'configuring':''}" data-port="${i}"><strong class="${active(d,i)?'on':''}">${p.name}</strong><span>${d.t?p.trunk?'Trunk':'VLAN '+p.v:p.ip||'Unassigned'}</span><span class="${live(l)?'good':''}">${l?node(peer(l,d)[0]).name:p.loop?'Loopback':p.parent!==undefined?'VLAN '+(p.v||'?'):'Free'}</span></button>`;
+ return `<button class="portRow ${level==='port'&&port===p?'configuring':''}" data-port="${i}"><strong class="${active(d,i)?'on':''}">${p.name}</strong><span>${d.t?p.trunk?'Trunk':(vlanTint(p.v)&&`<i style="background:${vlanTint(p.v)}"></i>`)+'VLAN '+p.v:p.ip||'Unassigned'}</span><span class="${live(l)?'good':''}">${l?node(peer(l,d)[0]).name:p.loop?'Loopback':p.parent!==undefined?'VLAN '+(p.v||'?'):'Free'}</span></button>`;
  }).join('')+'<p>Select an interface to configure it.</p>');
  serviceControls(d);
  if($('pcform'))$('pcform').onsubmit=e=>{
  e.preventDefault();const ip=$('ipv4').value.trim(),gw=$('gateway').value.trim();
- if((ip&&!cidr(ip))||(gw&&!valid(gw)))return alert('Check the IPv4 address, prefix and gateway.');
+ if((ip&&!cidr(ip))||(gw&&!valid(gw)))return tell('Check the IPv4 address, prefix and gateway.');
  const resolver=$('resolver').value.trim();
- if(resolver&&!valid(resolver))return alert('Invalid DNS server address');
+ if(resolver&&!valid(resolver))return tell('Invalid DNS server address');
  delete d.lease;d.dns=resolver;Object.assign(p,ip?cidr(ip):{ip:'',bits:24});d.gateway=gw;refresh();notice('Settings saved')
  };
+ document.querySelectorAll('[data-port]').forEach(b=>traceable(b,d,b.dataset.port));
  document.querySelectorAll('[data-port]').forEach(b=>b.onclick=()=>{port=d.ports[b.dataset.port];level='port';range=[];document.querySelectorAll('[data-port]').forEach(x=>x.classList.toggle('configuring',x.dataset.port===b.dataset.port));print('Configuring '+port.name);promptLine();$('input').focus()});
 }
 function refresh(){sim.close();draw();inspect();promptLine();saveNet();renderRoutes()}
@@ -278,7 +310,7 @@ function routeRows(d){
    const label={C:'Connected',S:'Static',O:'OSPF',R:'RIP'}[r.code];
    line.innerHTML=`<strong class="route-${r.code}">${label}</strong><span>${r.ip}/${r.bits}</span><span>${r.via||'Direct'}</span><span>${d.ports[r.i].name}</span><span>${r.ad} / ${r.metric}</span>`;
    if(!previous.has(line.textContent))line.classList.add('learned');
-   table.append(line);
+   traceable(line,d,r.i);table.append(line);
  }
  if(!table.children.length)table.textContent='No active routes';
 }
@@ -317,8 +349,9 @@ function showPath(result){
 function plugIn(i,delay=0){
  if(calm())return;
  $('map').querySelectorAll('[data-link="'+i+'"] :is(.cordShadow,.cable,.shine)').forEach(el=>{
- const n=el.getTotalLength();el.animate([{strokeDasharray:'0 '+n},{strokeDasharray:n+' 0'}],{duration:480,delay,fill:'backwards',easing:'cubic-bezier(.3,0,.2,1)'})
+ unroll(el,{delay});
  });
+ $('map').querySelectorAll('[data-link="'+i+'"] circle').forEach(el=>el.animate([{r:14,opacity:0},{r:4.5,opacity:1}],{duration:260,delay:delay+420,fill:'backwards',easing:'ease-out'}));
 }
 function choose(d){
  if(!connecting)return select(d);
@@ -327,8 +360,8 @@ function choose(d){
  if(start===d)return notice('Choose a different device');
  const l=[start,d].map(a=>[a.id,free(a)]);net.links.push(l);stopWire();select(null,l);plugIn(net.links.length-1);
 }
-$('remove').onclick=()=>{
- if(current){if(!confirm('Remove '+current.name+' and its cables?'))return;
+$('remove').onclick=async()=>{
+ if(current){if(!await ask('Remove '+current.name+'?',{text:'Its cables and configuration are deleted too.',ok:'Remove'}))return;
  net.nodes=net.nodes.filter(d=>d!==current);net.links=net.links.filter(l=>!l.some(([id])=>id===current.id))}
  else net.links=net.links.filter(l=>l!==cable);
  stopWire();select()
@@ -364,6 +397,14 @@ $('map').onpointerdown=e=>{
  drag={d,x:e.clientX,y:e.clientY};$('map').setPointerCapture(e.pointerId)
 };
 $('map').onkeydown=e=>{if(['Enter',' '].includes(e.key)&&e.target.dataset.node)choose(node(+e.target.dataset.node))};
+// While connecting, a loose cord follows the pointer from the first device.
+$('map').addEventListener('pointermove',e=>{
+ if(!connecting||!start)return;
+ let loose=$('loose');
+ if(!loose){loose=document.createElementNS('http://www.w3.org/2000/svg','path');loose.id='loose';$('map').prepend(loose)}
+ const [x,y]=coords(e),m=(start.y+y)/2;
+ loose.setAttribute('d',`M${start.x} ${start.y} C${start.x} ${m+30},${x} ${m-30},${x} ${y}`);
+});
 document.addEventListener('pointermove',e=>{
  if(!drag||Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<4&&!drag.moved)return;
  drag.moved=true;
@@ -379,6 +420,7 @@ document.addEventListener('pointermove',e=>{
  if(l.some(([id])=>id===d.id)){
  const path=curve(l);
  $('map').querySelectorAll('[data-link="'+i+'"] path').forEach(el=>el.setAttribute('d',path));
+ const ends=tips(l);$('map').querySelectorAll('[data-link="'+i+'"] .tip').forEach((el,k)=>el.setAttribute('transform',spot(ends[k])));
  }
  });
  }
@@ -392,7 +434,7 @@ document.addEventListener('pointerup',e=>{
  if(g.pan)return;
  if(g.d){if(g.moved)refresh();else select(g.d)}
  else if(!g.moved)place(g.t);
- else if($('map').contains(document.elementFromPoint(e.clientX,e.clientY)))place(g.t,coords(e))
+ else if($('map').parentElement.contains(document.elementFromPoint(e.clientX,e.clientY)))place(g.t,coords(e))
 });
 document.addEventListener('pointercancel',()=>{drag?.ghost?.remove();drag=null});
 // Walk only simulated Ethernet links, preserving VLAN tags over trunks.
@@ -434,9 +476,16 @@ const engine=networkEngine({network:()=>net,segment,active,valid,number,subnet})
 function ping(d,ip){return !engine.trace(d,ip).error}
 let pool,protocol;
 $('probe').onclick=()=>{
- const pcs=net.nodes.filter(d=>d.t===2);
- const pairs=pcs.flatMap((a,i)=>pcs.slice(i+1).map(b=>row(a.name+' → '+b.name,b.ports[0].ip&&ping(a,b.ports[0].ip)?'<em class="good">Reachable</em>':'<em class="bad">Unreachable</em>')));
- $('pairs').innerHTML='<p>Simulated endpoint ping · IPv4</p>'+(pairs.join('')||'Connect and configure at least two PCs.');
+ const pcs=net.nodes.filter(d=>d.t===2),traces=new Map();
+ $('pairs').innerHTML=pcs.length<2?'<p>Add at least two PCs, laptops or servers, then test again.</p>':reachGrid(pcs.map(d=>d.name),(i,j)=>{
+ const ip=pcs[j].ports[0].ip,trace=ip?engine.trace(pcs[i],ip):{error:pcs[j].name+' has no IPv4 address',events:[]};
+ traces.set(i+'-'+j,trace);return trace.error;
+ },true);
+ // Clicking a result replays that ping on the mat.
+ $('pairs').onclick=e=>{
+ const cell=e.target.closest('[data-from]');if(!cell)return;
+ $('results').close();sim.close();showPath(traces.get(cell.dataset.from+'-'+cell.dataset.to));
+ };
  $('results').showModal()
 };
 function promptLine(){

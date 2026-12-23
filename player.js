@@ -1,12 +1,13 @@
 function packetPlayer({valid,network,engine,draw,saveNet,stopWire,inspect}){
  const panel=$('player'),board=$('map');
- let trail;
+ let trail,hopTtl;
  let result,index=0,frame,playing=false,elapsed=0,last=0,marker,segmentPath,reverse;
  const dhcp=()=>$('protocol').value==='dhcp';
  function pause(){
    cancelAnimationFrame(frame);playing=false;last=0;$('play').textContent='Play';
  }
  function clear(){
+   $('layers').hidden=true;hopTtl=null;
    pause();marker?.remove();marker=null;segmentPath=null;trail?.remove();trail=null;
    board.querySelectorAll('.lit').forEach(el=>el.classList.remove('lit'));
  }
@@ -57,6 +58,17 @@ function packetPlayer({valid,network,engine,draw,saveNet,stopWire,inspect}){
    destinations();
  }
  const packetColor=h=>h.air?'#69d9ff':h.kind.startsWith('DNS')?'#f5b55e':h.kind.startsWith('TCP')?'#70b7ff':h.kind.startsWith('HTTP')?'#c395ff':h.kind.includes('DHCP')?'#ffce75':h.kind.includes('reply')?'#bf9cff':'#50ebc4';
+ const overAir=h=>h.link&&board.querySelector('[data-link="'+network().links.indexOf(h.link)+'"]')?.classList.contains('air');
+ // The packet's headers, outermost first.
+ function layers(h){
+   const stack=[[overAir(h)?'Wi-Fi':'Ethernet',h.out+' to '+h.in]];
+   if(h.src)stack.push(['IPv4',h.src+' to '+h.dst,'TTL '+h.ttl]);
+   stack.push(h.addr?['DHCP',h.kind.replace('DHCP ',''),h.addr]:[/^(DNS|TCP|HTTP|DHCP)/.exec(h.kind)?.[0]||(h.air?'802.11':'ICMP'),h.kind.replace(/^(DNS|TCP|HTTP|DHCP) /,'')]);
+   $('layers').innerHTML=stack.map(([name,text,note])=>`<div class="layer"><b>${name}</b><span>${escaped(text)}</span>${note?`<em>${note}</em>`:''}`).join('')+'</div>'.repeat(stack.length);
+   $('layers').style.setProperty('--packet',packetColor(h));$('layers').hidden=false;
+   if(hopTtl!=null&&h.ttl!==hopTtl&&h.src&&!calm())$('layers').querySelector('em')?.animate([{transform:'scale(1.5)'},{transform:'none'}],{duration:350,easing:'ease-out'});
+   hopTtl=h.ttl;
+ }
  function begin(h){
    board.querySelectorAll('.lit').forEach(el=>el.classList.remove('lit'));
    trail?.remove();trail=null;
@@ -65,6 +77,7 @@ function packetPlayer({valid,network,engine,draw,saveNet,stopWire,inspect}){
      const ring=board.querySelector('[data-node="'+h.from.id+'"] .ring');
      ring.parentNode.classList.add('lit');
      ring.parentNode.dataset.verdict=h.kind;
+     if(h.kind==='Blocked'&&!calm())ring.parentNode.querySelector('.device').animate([0,-6,6,-4,4,0].map(x=>({transform:'translateX('+x+'px)'})),{duration:380});
      segmentPath=ring;
      status(h.from.name+' · '+h.kind+' · '+h.detail,h.kind==='Blocked');
      return;
@@ -78,7 +91,7 @@ function packetPlayer({valid,network,engine,draw,saveNet,stopWire,inspect}){
      board.insertAdjacentHTML('beforeend','<g id="envelope"><rect x="-15" y="-10" width="30" height="20" rx="4" fill="currentColor" stroke="#fff"/><path d="M-14 -8L0 2 14 -8" fill="none" stroke="#112238" stroke-width="2.5"/></g>');
      marker=$('envelope');
    }
-   marker.style.color=packetColor(h);
+   marker.style.color=packetColor(h);layers(h);
    status(h.kind+' · '+h.from.name+' → '+h.to.name);
  }
  function render(t){
@@ -98,7 +111,7 @@ function packetPlayer({valid,network,engine,draw,saveNet,stopWire,inspect}){
    }
    item.textContent=h.detail?index+'  '+h.kind+' · '+h.from.name:index+'  '+h.kind+' · '+h.from.name+' → '+h.to.name;
    const detail=document.createElement('div');
-   const air=h.link&&board.querySelector('[data-link="'+network().links.indexOf(h.link)+'"]')?.classList.contains('air');
+   const air=overAir(h);
    detail.textContent=h.air?'Wi-Fi · '+h.in:h.detail||(air?'Wi-Fi · ':'')+h.out+' → '+h.in+'\n'+(h.addr?'Server '+h.server+' · Lease '+h.addr:h.src+' → '+h.dst+' · TTL '+h.ttl);
    if(h.payload)detail.textContent+='\n'+h.payload;
    item.append(detail);$('events').append(item);$('events').scrollTop=$('events').scrollHeight;

@@ -25,7 +25,7 @@ function repairState(){
  s.router=false;s.up[2]=false;
  return s;
 }
-let lab=0,doneBefore;
+let lab=0,doneBefore,wiredBefore=[];
 $('lab').onchange=()=>{
  lab=Number($('lab').value);state=sessions[lab];
  $('heading').textContent=lab?'Restore connectivity':'VLAN segmentation';
@@ -46,16 +46,73 @@ const guide=[['Show and test','ue','rs'],['Configure','c','rs'],['Interface','i'
 const escaped=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
 function listCommands(){
  const words=$('find').value.toLowerCase().split(/\s+/).filter(Boolean);
+ const hit=words.length&&RegExp('(<[^>]*>|&\\w+;)|('+words.map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')','gi');
+ const marked=html=>hit?html.replace(hit,(all,skip)=>skip||'<mark>'+all+'</mark>'):html;
  $('reference').innerHTML=guide.map(([title,modes,kinds])=>{
  const rows=iosGrammar.filter(g=>[...g.modes].some(m=>modes.includes(m))&&!(modes!=='c'&&'ivoda'.includes(modes)&&g.modes.includes('c'))&&[...g.kinds].some(k=>kinds.includes(k))&&words.every(w=>(g.text+' '+g.help).toLowerCase().includes(w)));
- return rows.length?'<section class="group"><h3>'+title+'</h3>'+rows.map(g=>row(escaped(g.text).replace(/&lt;[^>]+>/g,'<var>$&</var>'),escaped(g.help)+(g.kinds==='r'?' <small>Router</small>':g.kinds==='s'?' <small>Switch</small>':''))).join('')+'</section>':'';
+ return rows.length?'<section class="group"><h3>'+title+' <span>'+rows.length+'</span></h3>'+rows.map(g=>row(marked(escaped(g.text).replace(/&lt;[^>]+>/g,'<var>$&</var>')),marked(escaped(g.help))+(g.kinds==='r'?' <small>Router</small>':g.kinds==='s'?' <small>Switch</small>':''))).join('')+'</section>':'';
  }).join('')||'<p>No command matches. Try a shorter word, such as vlan or nat.</p>';
+ const groups=[...$('reference').querySelectorAll('.group')];
+ $('jump').replaceChildren(...groups.map(g=>{
+ const b=document.createElement('button');b.type='button';b.textContent=g.querySelector('h3').firstChild.textContent;
+ b.onclick=()=>g.scrollIntoView({behavior:calm()?'auto':'smooth'});return b;
+ }));
+}
+// Expands a shortcut in the first mode that accepts it.
+function expandShortcut(){
+ const typed=$('short').value.trim(),words=typed.split(/\s+/);let error;
+ for(const [level,mode] of [['exec','privileged mode'],['config','global configuration'],['port','interface mode'],['vlan','VLAN mode'],['router','routing mode'],['dhcp','DHCP pool mode'],['acl','access list mode']])for(const kind of 'rs'){
+ if(typed&&ios.scopes(level,kind).some(lines=>ios.walk(lines,words).done)){$('long').className='';$('long').innerHTML=escaped(ios.expand(typed,level,kind).text)+' <small>in '+mode+'</small>';return}
+ error??=typed&&ios.expand(typed,level,kind).error;
+ }
+ $('long').className='fault';$('long').textContent=typed?(error||'% No command starts this way').replace(/^% /,''):'Type a shortcut';
+}
+$('short').oninput=expandShortcut;expandShortcut();
+let typing;
+// Types the sample shortcut the first time the guide opens.
+function typeShortcut(){
+ if(typing!==undefined||calm())return;
+ const text=$('short').value;let n=0;
+ $('short').onfocus=()=>clearInterval(typing);
+ typing=setInterval(()=>{$('short').value=text.slice(0,++n);expandShortcut();if(n>=text.length)clearInterval(typing)},90);
 }
 $('find').oninput=listCommands;listCommands();
 lucide.createIcons();
+$('lights').onclick=()=>{
+ const flip=()=>{
+ const theme=document.documentElement.dataset.theme==='dark'?'light':'dark';
+ document.documentElement.dataset.theme=theme;save('theme',theme);
+ $('lights').setAttribute('aria-pressed',theme==='dark');
+ };
+ if(calm()||!document.startViewTransition)return flip();
+ const r=$('lights').getBoundingClientRect(),at=' at '+(r.x+r.width/2)+'px '+(r.y+r.height/2)+'px)';
+ document.startViewTransition(flip).ready.then(()=>document.documentElement.animate(
+ {clipPath:['circle(0'+at,'circle('+Math.hypot(innerWidth,innerHeight)+'px'+at]},
+ {duration:520,easing:'ease-in-out',pseudoElement:'::view-transition-new(root)'})).catch(()=>{});
+};
+$('lights').setAttribute('aria-pressed',document.documentElement.dataset.theme==='dark');
+// Grid of pings. test(from,to) returns an error message, or nothing when the ping succeeds.
+function reachGrid(names,test,replay){
+ const faults=[];let good=0;
+ const rows=names.map((a,i)=>'<tr><th scope="row">'+a+'</th>'+names.map((b,j)=>{
+ if(i===j)return '<td></td>';
+ const error=test(i,j);if(error)faults.push([a+' to '+b,error]);else good++;
+ const label=a+' to '+b+': '+(error||'reachable');
+ const mark=`style="--n:${i+j}" class="${error?'no':'yes'}" title="${label}" aria-label="${label}"`;
+ return replay?`<td><button ${mark} data-from="${i}" data-to="${j}">${error?'✕':'✓'}</button></td>`:`<td><span role="img" ${mark}>${error?'✕':'✓'}</span></td>`;
+ }).join('')+'</tr>').join('');
+ return `<p class="tally"><strong>${good} of ${good+faults.length}</strong> pings succeed${replay?'. Select one to replay it.':''}</p><div class="grid"><table><thead><tr><td></td>${names.map(n=>'<th scope="col">'+n+'</th>').join('')}</tr></thead><tbody>${rows}</tbody></table></div>`
+ +(faults.length?'<h3>Why pings fail</h3>'+faults.map(f=>row(...f)).join(''):'');
+}
 document.querySelectorAll('nav button').forEach(btn=>btn.onclick=()=>{
+ const show=()=>{
  document.querySelectorAll('main').forEach(m=>m.hidden=m.id!==btn.dataset.page);
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b===btn));
+ if(btn.dataset.page==='guide')typeShortcut();
+ };
+ if(btn.matches('.active')||calm()||!document.startViewTransition)return show();
+ const root=document.documentElement;root.classList.add('paging');
+ document.startViewTransition(show).finished.finally(()=>root.classList.remove('paging'));
 });
 function up(i){return state.up[i] && (i!==0 || state.router)}
 function reachable(a,b){
@@ -64,7 +121,7 @@ function reachable(a,b){
 function node(i){
  const [x,y]=points[i],active=i===selected;
  const [router,sw,pc]=hardware;
- return `<g class="node ${active?'picked':''}" tabindex="0" role="button" aria-label="Select ${names[i]}" data-id="${i}" transform="translate(${x} ${y})">
+ return `<g class="node ${active?'picked':''} ${i!==1&&!up(i)?'idle':''}" tabindex="0" role="button" aria-label="Select ${names[i]}" data-id="${i}" transform="translate(${x} ${y})">
  <rect class="ring" x="-50" y="-34" width="100" height="68" rx="6"/>
  <g transform="scale(.83)">${i===0?router:i===1?sw:pc}</g>
  <g transform="translate(${i<2?'130 -18':'0 38'})">${nameTag(names[i],ips[i])}</g></g>`;
@@ -73,16 +130,22 @@ function render(){
  save("labs",sessions);save("exercise",lab);
  const links=[0,2,3,4].map(i=>{
  const [x,y]=points[i],d=i===0?'M420 77V120':`M${420+(i-3)*30} 182 V209 H${x} V245`;
- return `${cord(d,up(i)?'':'down')}${up(i)?'<path class="flow" d="'+d+'" pathLength="100"/>':''}
- <text class="port" x="${x+13}" y="${i?234:103}">${ports[i]}${i?' · V'+state.assigned[i]:''}</text>`;
+ return `<g data-wire="${i}">${cord(d,up(i)?'':'down',vlanTint(state.assigned[i]))}${up(i)?'<path class="flow" d="'+d+'" pathLength="100"/>':''}
+ <text class="port" x="${x+13}" y="${i?234:103}">${ports[i]}${i?' · V'+state.assigned[i]:''}</text></g>`;
  }).join('');
  $('diagram').innerHTML=links+names.map((_,i)=>node(i)).join('');
+ $('vlanKey').innerHTML=Object.entries(state.vlans).filter(([v])=>v>1).slice(0,4).map(([v,name])=>`<span><b style="border-color:${vlanTint(+v)}"></b>${v} ${name}</span>`).join('');
+ // Re-lay a cable when its VLAN or link state changes.
+ const wired=[0,2,3,4].map(i=>[i,lab,state.assigned[i],up(i)].join());
+ if(!calm())wired.forEach((key,k)=>{const old=wiredBefore[k];if(old&&old!==key&&old.split(',')[1]===''+lab)$('diagram').querySelectorAll('[data-wire="'+key.split(',')[0]+'"] :is(.cable:not(.down),.shine:not(.down))').forEach(el=>unroll(el))});
+ wiredBefore=wired;
  const assigned=(i,v)=>state.access[i]&&state.assigned[i]===v&&up(i);
  const checks=lab?[up(0)&&state.assigned[0]===10,up(2),assigned(3,10),reachable(2,3)&&reachable(0,2)&&!reachable(2,4)]:[!!state.vlans[10],!!state.vlans[20],assigned(2,10)&&assigned(3,10),assigned(4,20)];
  const fresh=checks.map((x,i)=>x&&doneBefore?.lab===lab&&!doneBefore.checks[i]);doneBefore={lab,checks};
  const n=checks.filter(Boolean).length,next=checks.findIndex(x=>!x);
  $('score').textContent=n+'/4';$('progress').style.width=n*25+'%';
  $('nextLab').hidden=!!lab||n!==4;
+ if(n===4&&fresh.some(Boolean)&&!calm())[1,0,2,3,4].forEach((i,k)=>$('diagram').querySelector('[data-id="'+i+'"] .ring').animate([{stroke:'#8df0b8',strokeWidth:12,opacity:1},{stroke:'#8df0b8',strokeWidth:2,opacity:0}],{duration:700,delay:k?250:0,easing:'ease-out'}));
  $('steps').innerHTML=(lab?repairGoals:goals).map((g,i)=>`<div class="task ${checks[i]?'done':i===next?'next':''} ${fresh[i]?'fresh':''}"><span>${checks[i]?'✓':i+1}</span>${g}</div>`).join('');
  const device=lab&&next===0&&!state.router?0:1;
  let hint=(lab?repairExamples:examples)[next];
@@ -168,28 +231,52 @@ $('cmd').onkeydown=e=>{
 $('screen').onclick=()=>$('cmd').focus();
 $('clear').onclick=()=>{$('log').textContent='';$('cmd').focus()};
 $('hint').onclick=()=>{$('tip').hidden=!$('tip').hidden;$('hint').lastChild.textContent=$('tip').hidden?'Show hint':'Hide hint'};
-$('reset').onclick=()=>{if(confirm('Reset all devices and clear the console?')){state=sessions[lab]=lab?repairState():initial();historyList=[];select(1)}};
+$('reset').onclick=async()=>{if(await ask('Reset this lab?',{text:'Every device returns to its starting configuration and the console clears.',ok:'Reset lab'})){state=sessions[lab]=lab?repairState():initial();historyList=[];select(1)}};
 $('expand').onclick=()=>document.body.classList.toggle('full');
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.body.classList.remove('full')});
 $('test').onclick=()=>{
- $('pairs').innerHTML='<p>Simulated ping · No inter-VLAN routing</p>'+[[2,3],[2,4],[3,4],[0,2],[0,3],[0,4]].map(([a,b])=>row(names[a]+' → '+names[b],reachable(a,b)?'<em class="good">Reachable</em>':'<em class="bad">Unreachable</em>')).join('');
+ const hosts=[0,2,3,4];
+ $('pairs').onclick=null;
+ $('pairs').innerHTML=reachGrid(hosts.map(i=>names[i]),(a,b)=>{
+ const x=hosts[a],y=hosts[b],down=[x,y].find(i=>!up(i));
+ return reachable(x,y)?'':down!==undefined?names[down]+' link is down':state.assigned[x]!==state.assigned[y]?'Different VLANs, '+state.assigned[x]+' and '+state.assigned[y]:'Different subnets';
+ });
  $('results').showModal();
 };
 let shownPrefix=0;
+const dotted=n=>[24,16,8,0].map(s=>(n>>>s)&255).join('.');
+const setAddress=(n,prefix)=>{$('address').value=dotted(n)+'/'+prefix;calculate()};
 function calculate(){
  const input=$('address').value.trim();
  const [ip,prefix]=input.split('/'),octets=ip.split('.').map(Number);
- if(!/^(\d{1,3}\.){3}\d{1,3}\/\d{1,2}$/.test(input)||octets.some(x=>x>255)||+prefix>32){$('bits').hidden=$('split').hidden=true;$('answer').textContent='Enter a valid IPv4 address with a prefix from 0 to 32.';return}
- $('bits').hidden=$('split').hidden=false;$('prefix').value=prefix;
+ if(!/^(\d{1,3}\.){3}\d{1,3}\/\d{1,2}$/.test(input)||octets.some(x=>x>255)||+prefix>32){$('bits').hidden=$('split').hidden=$('blocks').hidden=true;$('answer').textContent='Enter a valid IPv4 address with a prefix from 0 to 32.';return}
+ $('bits').hidden=$('split').hidden=false;$('blocks').hidden=!+prefix;$('prefix').value=prefix;
  $('bits').setAttribute('aria-label',+prefix+' network bits, '+(32-prefix)+' host bits');
- $('bits').innerHTML=octets.map((o,k)=>'<div class="octet">'+[...o.toString(2).padStart(8,'0')].map((b,j)=>`<i class="${k*8+j<prefix?'net':''}">${b}</i>`).join('')+'<span>'+o+'</span></div>').join('');
+ $('bits').innerHTML=octets.map((o,k)=>'<div class="octet">'+[...o.toString(2).padStart(8,'0')].map((b,j)=>`<i data-bit="${31-k*8-j}" title="Flip this bit" class="${k*8+j<prefix?'net':''}">${b}</i>`).join('')+'<span>'+o+'</span></div>').join('');
  if(!calm())[...$('bits').querySelectorAll('i')].slice(Math.min(shownPrefix,prefix),Math.max(shownPrefix,prefix)).forEach((el,i)=>el.animate([{transform:'scaleY(.3)'},{transform:'scaleY(1)'}],{duration:220,delay:i*14,fill:'backwards',easing:'ease-out'}));
  shownPrefix=+prefix;
  $('split').querySelector('output').innerHTML='<b>'+(+prefix)+'</b> network bits <b>'+(32-prefix)+'</b> host bits';
- const size=2**(32-prefix),start=Math.floor(octets.reduce((a,x)=>256*a+x,0)/size)*size;
- const format=n=>[24,16,8,0].map(s=>(n>>>s)&255).join('.');
+ const value=octets.reduce((a,x)=>256*a+x,0),size=2**(32-prefix),start=Math.floor(value/size)*size,format=dotted;
+ $('bits').onclick=e=>{const bit=2**e.target.dataset.bit;if(bit)setAddress(value+(Math.floor(value/bit)%2?-bit:bit),prefix)};
+ if(+prefix)siblings(value,+prefix,size,start);
  const edge=size>2?1:0;
  $('answer').innerHTML=row('Network',format(start))+row('Subnet mask',format(2**32-size))+row('Wildcard mask',format(size-1))+row('Broadcast',edge?format(start+size-1):'None')+row('Usable range',format(start+edge)+' – '+format(start+size-1-edge))+row('Usable addresses',(size-2*edge).toLocaleString());
+}
+// The equal subnets that share this one's enclosing /0, /8, /16 or /24.
+let shownBlocks;
+function siblings(value,prefix,size,start){
+ const base=Math.floor((prefix-1)/8)*8,count=2**(prefix-base),parent=2**(32-base),first=Math.floor(value/parent)*parent,at=(start-first)/size;
+ $('blocksTitle').textContent='Subnet '+(at+1)+' of '+count+' in '+dotted(first)+'/'+base;
+ $('cells').style.setProperty('--columns',count>16?32:Math.min(count,8));
+ $('cells').innerHTML=Array.from({length:count},(_,i)=>`<i data-at="${i}" title="${dotted(first+i*size)}/${prefix}" class="${i===at?'here':''}">${count>16?'':'.'+dotted(first+i*size).split('.')[base/8]}</i>`).join('');
+ const go=i=>setAddress(first+i*size+value-start,prefix);
+ $('cells').onclick=e=>{if(e.target.dataset.at)go(+e.target.dataset.at)};
+ $('prevNet').disabled=!at;$('nextNet').disabled=at===count-1;$('prevNet').onclick=()=>go(at-1);$('nextNet').onclick=()=>go(at+1);
+ if(!calm()){
+ if(shownBlocks&&shownBlocks!==count)[...$('cells').children].slice(0,64).forEach((el,i)=>el.animate([{transform:'scaleX(.4)',opacity:0},{transform:'none',opacity:1}],{duration:240,delay:i*5,fill:'backwards',easing:'ease-out'}));
+ else if(shownBlocks)$('cells').children[at].animate([{transform:'scale(.6)'},{transform:'none'}],{duration:220,easing:'ease-out'});
+ }
+ shownBlocks=count;
 }
 $('calc').onsubmit=e=>{e.preventDefault();calculate()};
 $('prefix').oninput=()=>{$('address').value=$('address').value.split('/')[0].trim()+'/'+$('prefix').value;calculate()};
