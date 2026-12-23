@@ -55,6 +55,7 @@ function packetPlayer({valid,network,engine,draw,saveNet,stopWire,inspect}){
    $('origin').replaceChildren(...clients.map(d=>new Option(d.name+' · '+(d.ports[0].ip||'Unassigned'),d.id)));
    destinations();
  }
+ const packetColor=h=>h.air?'#69d9ff':h.kind.startsWith('DNS')?'#f5b55e':h.kind.startsWith('TCP')?'#70b7ff':h.kind.startsWith('HTTP')?'#c395ff':h.kind.includes('DHCP')?'#ffce75':h.kind.includes('reply')?'#bf9cff':'#50ebc4';
  function begin(h){
    board.querySelectorAll('.lit').forEach(el=>el.classList.remove('lit'));
    if(h.detail){
@@ -72,7 +73,7 @@ function packetPlayer({valid,network,engine,draw,saveNet,stopWire,inspect}){
      board.insertAdjacentHTML('beforeend','<g id="envelope"><rect x="-15" y="-10" width="30" height="20" rx="4" fill="currentColor" stroke="#fff"/><path d="M-14 -8L0 2 14 -8" fill="none" stroke="#112238" stroke-width="2.5"/></g>');
      marker=$('envelope');
    }
-   marker.style.color=h.air?'#69d9ff':h.kind.startsWith('DNS')?'#f5b55e':h.kind.startsWith('TCP')?'#70b7ff':h.kind.startsWith('HTTP')?'#c395ff':h.kind.includes('DHCP')?'#ffce75':h.kind.includes('reply')?'#bf9cff':'#50ebc4';
+   marker.style.color=packetColor(h);
    status(h.kind+' · '+h.from.name+' → '+h.to.name);
  }
  function render(t){
@@ -83,6 +84,7 @@ function packetPlayer({valid,network,engine,draw,saveNet,stopWire,inspect}){
  function complete(h){
    index++;elapsed=0;segmentPath=null;
    const item=document.createElement('div');
+   if(!h.detail)item.style.setProperty('--packet',packetColor(h));
    if(h.detail){
      item.dataset.verdict=h.kind;
      if(h.kind==='NAT outbound'){h.from.lastNat=h.detail+' (last packet)';saveNet()}

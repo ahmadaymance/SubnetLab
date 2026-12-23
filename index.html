@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SubnetLab · Network simulator</title>
-<link rel="stylesheet" href="lab.css"><script src="assets/lucide.min.js"></script><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="graphite.css"></head>
+<link rel="stylesheet" href="lab.css"><script src="assets/lucide.min.js"></script><link rel="stylesheet" href="studio.css"></head>
 <body>
 <header><div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true" fill="currentColor"><path d="M12 2h27l-6 8H16l-3 4h10l-6 8H5Q-1 22 2 16Z"/><path d="M28 38H1l6-8h17l3-4H17l6-8h12q6 0 3 6Z" transform="translate(0 0)"/></svg>Subnet<span>Lab</span></div>
 <nav><button class="active" data-page="studio"><i data-lucide="blocks"></i>Builder</button><button data-page="workspace"><i data-lucide="network"></i>Guided labs</button><button data-page="calculator"><i data-lucide="calculator"></i>Subnet calculator</button><button data-page="guide"><i data-lucide="book-open"></i>Command guide</button></nav>
@@ -16,7 +16,7 @@
 <div class="routeItem labels"><span>Source</span><span>Destination</span><span>Next hop</span><span>Port</span><span>AD / M</span></div><div id="routeRows"></div></section>
 <section class="terminal"><h2><i data-lucide="square-terminal"></i>Console<span id="host"></span><button id="erase" aria-label="Clear terminal"><i data-lucide="trash-2"></i></button></h2>
 <div id="shell"><pre id="output"></pre><form id="line"><label id="ps" for="input"></label><input id="input" spellcheck="false" autocomplete="off" aria-label="Builder command"></form></div></section>
-</div><aside><section><h2><i data-lucide="box"></i>Device library</h2><div class="pad"><div id="palette"></div><p>Drag to the canvas or click to add.</p></div></section>
+</div><aside><section><h2><i data-lucide="box"></i>Devices</h2><div class="pad"><div id="palette"></div><p>Drag onto the mat, or click to add.</p></div></section>
 <section><h2><i data-lucide="sliders-horizontal"></i>Device inspector<button id="remove" title="Delete selection"><i data-lucide="trash-2"></i></button></h2><div id="inspect" class="pad"></div></section></aside>
 <section id="player" hidden>
 <h2><i data-lucide="radio"></i>Packet simulation<button id="exitSim" aria-label="Close simulation"><i data-lucide="x"></i></button></h2>
@@ -32,9 +32,9 @@
 </div>
 <div class="meter"><div id="played"></div></div>
 <div id="status" aria-live="polite"></div>
-<div id="response" hidden></div><small>EVENT LOG</small><div id="events"></div><button id="office">Wi-Fi · DNS &amp; HTTP example</button><div id="scenarios"><button id="allowed">OSPF · Allow + NAT</button><button id="blocked">RIP · Block</button></div><button id="demo">Open two-router example</button></div></section></div></main>
+<div id="response" hidden></div><h3>Event log</h3><div id="events"></div><h3>Example networks</h3><button id="office">Wi-Fi · DNS &amp; HTTP example</button><div id="scenarios"><button id="allowed">OSPF · Allow + NAT</button><button id="blocked">RIP · Block</button></div><button id="demo">Open two-router example</button></div></section></div></main>
 <main id="workspace" hidden>
-<div class="title"><div><select id="lab" aria-label="Select exercise"><option value="0">SWITCHING  /  LAB 01</option><option value="1">TROUBLESHOOTING  /  LAB 02</option></select><h1 id="heading">VLAN segmentation</h1></div>
+<div class="title"><div><select id="lab" aria-label="Select exercise"><option value="0">Lab 1: Switching</option><option value="1">Lab 2: Troubleshooting</option></select><h1 id="heading">VLAN segmentation</h1></div>
 <button id="reset"><i data-lucide="rotate-ccw"></i>Reset lab</button><button id="test" class="primary"><i data-lucide="play"></i>Test connectivity</button></div>
 <div class="layout"><div class="left">
 <section><h2><i data-lucide="waypoints"></i>Network topology <span class="muted">5 devices</span><button id="expand" aria-label="Expand topology"><i data-lucide="maximize-2"></i></button></h2>
@@ -43,12 +43,12 @@
 <section class="terminal"><h2><i data-lucide="square-terminal"></i>Console <span id="session"></span><button id="clear" title="Clear console"><i data-lucide="trash-2"></i></button></h2>
 <div id="screen"><pre id="log" aria-live="polite"></pre><form id="cli"><label for="cmd" id="prompt"></label><input id="cmd" autocomplete="off" spellcheck="false" aria-label="Device command"></form></div></section></div>
 <aside><section><h2><i data-lucide="target"></i>Lab objectives <span id="score"></span></h2><div class="pad"><div class="meter"><div id="progress"></div></div>
-<p id="brief">Separate the Engineering and Sales teams into two VLANs on SW1.</p><div id="steps"></div><button id="nextLab" hidden class="primary">Start troubleshooting →</button>
+<p id="brief">Separate the Engineering and Sales teams into two VLANs on SW1.</p><div id="steps"></div><button id="nextLab" hidden class="primary">Start troubleshooting</button>
 <button id="hint"><i data-lucide="lightbulb"></i>Show hint</button><pre id="tip" hidden></pre></div></section>
 <section><h2><i data-lucide="cpu"></i>Device inspector</h2><div class="pad" id="details"></div></section></aside></div>
 </main>
-<main id="calculator" hidden><small>IPV4 TOOLS</small><h1>Subnet calculator</h1><section class="pad"><form id="calc"><label for="address">IPv4 address / prefix</label><input id="address" value="192.168.10.12/24" required><button class="primary">Calculate</button></form><div id="answer"></div></section></main>
-<main id="guide" hidden><small>REFERENCE</small><h1>Command guide</h1><section class="pad"><p>This simulator supports a subset of Cisco IOS syntax. Select a device in the topology to open its console. Enter ? for commands in the current mode. Use ↑ and ↓ for history. Progress saves in this browser. The builder also supports the commands below for custom networks.</p><details class="walkthrough"><summary>Build a Wi-Fi website lab</summary>
+<main id="calculator" hidden><h1>Subnet calculator</h1><section class="pad"><form id="calc"><label for="address">IPv4 address / prefix</label><input id="address" value="192.168.10.12/24" required><button class="primary">Calculate</button></form><div id="bits" role="img"></div><label id="split"><output for="prefix"></output><input type="range" id="prefix" min="0" max="32" aria-label="Prefix length"></label><div id="answer"></div></section></main>
+<main id="guide" hidden><h1>Command guide</h1><section class="pad"><p>This simulator supports a subset of Cisco IOS syntax. Select a device in the topology to open its console. Enter ? for commands in the current mode. Use ↑ and ↓ for history. Progress saves in this browser. The builder also supports the commands below for custom networks.</p><details class="walkthrough"><summary>Build a Wi-Fi website lab</summary>
 <ol>
 <li>Add a Wi-Fi router, a laptop and a server. Connect the server to the router with a cable.</li>
 <li>Select the router’s connected Ethernet port. Enter <code>ip address 10.2.0.1 255.255.255.0</code>, then <code>no shutdown</code>. In Wi-Fi settings, set the DHCP DNS server to <code>10.2.0.10</code> and apply.</li>

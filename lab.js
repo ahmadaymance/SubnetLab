@@ -3,7 +3,6 @@ const names=['R1','SW1','PC1','PC2','PC3'];
 const ips=['192.168.10.1','Layer 2 switch','192.168.10.11','192.168.10.12','192.168.20.13'];
 const ports=['Gi0/1','','Fa0/1','Fa0/2','Fa0/3'];
 const points=[[420,46],[420,151],[139,277],[420,277],[701,277]];
-const mint='#b8f85c';
 const initial=()=>({vlans:{1:'default'},assigned:[1,1,1,1,1],up:[true,true,true,true,true],access:[],router:true});
 let state=initial(),selected=1,mode='',target,historyList=[],cursor=0;
 const goals=['Create VLAN 10 for Engineering','Create VLAN 20 for Sales','Assign Fa0/1 and Fa0/2 to VLAN 10','Assign Fa0/3 to VLAN 20'];
@@ -57,21 +56,18 @@ function reachable(a,b){
 }
 function node(i){
  const [x,y]=points[i],active=i===selected;
- const color=active?mint:i===0?'#b399ff':'#7cbcff';
  const [router,sw,pc]=hardware;
- return `<g class="node" tabindex="0" role="button" aria-label="Select ${names[i]}" data-id="${i}" transform="translate(${x} ${y})">
- <rect class="halo" x="-55" y="-32" width="110" height="64" rx="14" stroke="${active?mint:'transparent'}" fill="${active?'#123b39':'#0c1421'}"/>
+ return `<g class="node ${active?'picked':''}" tabindex="0" role="button" aria-label="Select ${names[i]}" data-id="${i}" transform="translate(${x} ${y})">
+ <rect class="ring" x="-50" y="-34" width="100" height="68" rx="6"/>
  <g transform="scale(.83)">${i===0?router:i===1?sw:pc}</g>
- <text x="${i<2?68:0}" y="${i<2?0:46}" text-anchor="${i<2?'start':'middle'}">${names[i]}</text>
- <text class="ip" x="${i<2?68:0}" y="${i<2?18:64}" text-anchor="${i<2?'start':'middle'}">${ips[i]}</text></g>`;
+ <g transform="translate(${i<2?'130 -18':'0 38'})">${nameTag(names[i],ips[i])}</g></g>`;
 }
 function render(){
  save("labs",sessions);save("exercise",lab);
  const links=[0,2,3,4].map(i=>{
  const [x,y]=points[i],d=i===0?'M420 77V120':`M${420+(i-3)*30} 182 V209 H${x} V245`;
- const color=up(i)?mint:'#ff8294';
- return `<path d="${d}" fill="none" stroke="${color}" opacity=".5" stroke-width="2"/>${up(i)?'<path class="packet" d="'+d+'" stroke="'+color+'" stroke-width="3" fill="none"/>':''}
- <circle cx="${x}" cy="${i?245:77}" r="4" fill="${color}"/><text class="port" x="${x+13}" y="${i?234:103}">${ports[i]}${i?' · V'+state.assigned[i]:''}</text>`;
+ return `${cord(d,up(i)?'':'down')}${up(i)?'<path class="flow" d="'+d+'" pathLength="100"/>':''}
+ <text class="port" x="${x+13}" y="${i?234:103}">${ports[i]}${i?' · V'+state.assigned[i]:''}</text>`;
  }).join('');
  $('diagram').innerHTML=links+names.map((_,i)=>node(i)).join('');
  const assigned=(i,v)=>state.access[i]&&state.assigned[i]===v&&up(i);
@@ -170,11 +166,16 @@ $('test').onclick=()=>{
 function calculate(){
  const input=$('address').value.trim();
  const [ip,prefix]=input.split('/'),octets=ip.split('.').map(Number);
- if(!/^(\d{1,3}\.){3}\d{1,3}\/\d{1,2}$/.test(input)||octets.some(x=>x>255)||+prefix>32){$('answer').textContent='Enter a valid IPv4 address with a prefix from 0 to 32.';return}
+ if(!/^(\d{1,3}\.){3}\d{1,3}\/\d{1,2}$/.test(input)||octets.some(x=>x>255)||+prefix>32){$('bits').hidden=$('split').hidden=true;$('answer').textContent='Enter a valid IPv4 address with a prefix from 0 to 32.';return}
+ $('bits').hidden=$('split').hidden=false;$('prefix').value=prefix;
+ $('bits').setAttribute('aria-label',+prefix+' network bits, '+(32-prefix)+' host bits');
+ $('bits').innerHTML=octets.map((o,k)=>'<div class="octet">'+[...o.toString(2).padStart(8,'0')].map((b,j)=>`<i class="${k*8+j<prefix?'net':''}">${b}</i>`).join('')+'<span>'+o+'</span></div>').join('');
+ $('split').querySelector('output').innerHTML='<b>'+(+prefix)+'</b> network bits <b>'+(32-prefix)+'</b> host bits';
  const size=2**(32-prefix),start=Math.floor(octets.reduce((a,x)=>256*a+x,0)/size)*size;
  const format=n=>[24,16,8,0].map(s=>(n>>>s)&255).join('.');
  const edge=size>2?1:0;
  $('answer').innerHTML=row('Network',format(start))+row('Subnet mask',format(2**32-size))+row('Wildcard mask',format(size-1))+row('Broadcast',edge?format(start+size-1):'None')+row('Usable range',format(start+edge)+' – '+format(start+size-1-edge))+row('Usable addresses',(size-2*edge).toLocaleString());
 }
 $('calc').onsubmit=e=>{e.preventDefault();calculate()};
+$('prefix').oninput=()=>{$('address').value=$('address').value.split('/')[0].trim()+'/'+$('prefix').value;calculate()};
 calculate();$("lab").value=load("exercise")||0;$("lab").onchange();
