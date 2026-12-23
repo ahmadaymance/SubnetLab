@@ -116,7 +116,7 @@ h2 button{margin-left:auto;padding:7px;border-color:transparent;background:none}
 
 /* Topology marks, used by both diagrams */
 .device{pointer-events:none;filter:drop-shadow(0 5px 3px #06252b80);transition:transform .18s ease-out,filter .18s}
-:is(.unit,.node,#palette button):hover .device{transform:translateY(-4px);filter:drop-shadow(0 10px 5px #06252b80)}
+:is(.unit,#palette button):hover .device{transform:translateY(-4px);filter:drop-shadow(0 10px 5px #06252b80)}
 .caret{animation:blink 1.2s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
 .beam{animation:radiate 1.8s ease-in-out infinite}
@@ -142,15 +142,15 @@ h2 button{margin-left:auto;padding:7px;border-color:transparent;background:none}
 .trail{fill:none;stroke:#8df0b8;stroke-width:6;stroke-linecap:butt;pointer-events:none;filter:drop-shadow(0 0 5px #8df0b8)}
 .trail.reply{stroke:var(--cord)}
 .trail.lost{stroke:#ff8b73}
-.unit,.node{cursor:pointer;outline:none}
+.unit{cursor:pointer;outline:none}
 .ring{fill:transparent;stroke:transparent;stroke-width:2.5;transition:stroke .15s,fill .15s}
-.unit:hover .ring,.node:hover .ring{stroke:#ffffff80}
-.unit:focus-visible .ring,.node:focus-visible .ring{stroke:#fff}
+.unit:hover .ring{stroke:#ffffff80}
+.unit:focus-visible .ring{stroke:#fff}
 .picked .ring{stroke:var(--cord)!important;fill:#0d3f4880}
 .tape{fill:#fff}
 .picked .tape{fill:var(--cord)}
 .nodeName{fill:var(--on-cord);font:700 15px var(--label);text-anchor:middle}
-.sub,.port{fill:#e2eff1;font:14px var(--label)}
+.sub{fill:#e2eff1;font:14px var(--label)}
 .sub{text-anchor:middle}
 
 /* Console */
@@ -314,7 +314,10 @@ dialog h2 button{font-size:20px;line-height:1;padding:6px 10px}
   .title>button svg{display:none}
   .canvas{height:clamp(240px,62vw,420px)}
   .tag{transform:scale(1.6)}
-  .port{font-size:19px}
+  #diagram .tip text{font-size:19px}
+  .steep text{transform:translateX(24px)}
+  .steep text[text-anchor=end]{transform:translateX(-24px)}
+  #workspace .canvas{height:300px}
   #calculator,#guide{padding:24px 14px 48px}
   #calculator section,#guide section{padding:16px}
   #finder{margin-inline:-16px;padding-inline:16px}

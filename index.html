@@ -39,21 +39,21 @@
 <div id="layers" hidden></div>
 <div id="response" hidden></div><h3>Event log</h3><div id="events"></div><h3>Example networks</h3><button id="office">Wi-Fi · DNS &amp; HTTP example</button><div id="scenarios"><button id="allowed">OSPF · Allow + NAT</button><button id="blocked">RIP · Block</button></div><button id="demo">Open two-router example</button></div></section></div></main>
 <main id="workspace" hidden>
-<div class="title"><div><select id="lab" aria-label="Select exercise"><option value="0">Lab 1: Switching</option><option value="1">Lab 2: Troubleshooting</option></select><h1 id="heading">VLAN segmentation</h1></div>
+<div class="title"><div><select id="lab" aria-label="Select exercise"></select><h1 id="heading"></h1></div>
 <button id="reset"><i data-lucide="rotate-ccw"></i>Reset lab</button><button id="test" class="primary"><i data-lucide="play"></i>Test connectivity</button></div>
 <div class="layout"><div class="left">
-<section><h2><i data-lucide="waypoints"></i>Network topology <span class="muted">5 devices</span><button id="expand" aria-label="Expand topology"><i data-lucide="maximize-2"></i></button></h2>
-<div class="canvas"><svg id="diagram" viewBox="0 0 840 365" aria-label="Interactive network diagram"></svg>
+<section><h2><i data-lucide="waypoints"></i>Network topology <span class="muted" id="labCounts"></span><button id="expand" aria-label="Expand topology"><i data-lucide="maximize-2"></i></button></h2>
+<div class="canvas"><svg id="diagram" viewBox="0 0 900 440" aria-label="Interactive network diagram"></svg>
 <div class="legend"><b></b>Link up <b></b>Link down<div id="vlanKey"></div></div></div></section>
 <section class="terminal"><h2><i data-lucide="square-terminal"></i>Console <span id="session"></span><button id="clear" title="Clear console"><i data-lucide="trash-2"></i></button></h2>
 <div id="screen"><pre id="log" aria-live="polite"></pre><form id="cli"><label for="cmd" id="prompt"></label><input id="cmd" autocomplete="off" spellcheck="false" aria-label="Device command"></form></div></section></div>
 <aside><section><h2><i data-lucide="target"></i>Lab objectives <span id="score"></span></h2><div class="pad"><div class="meter"><div id="progress"></div></div>
-<p id="brief">Separate the Engineering and Sales teams into two VLANs on SW1.</p><div id="steps"></div><button id="nextLab" hidden class="primary">Start troubleshooting</button>
+<p id="brief"></p><div id="steps"></div><button id="nextLab" hidden class="primary"></button>
 <button id="hint"><i data-lucide="lightbulb"></i>Show hint</button><pre id="tip" hidden></pre></div></section>
 <section><h2><i data-lucide="cpu"></i>Device inspector</h2><div class="pad" id="details"></div></section></aside></div>
 </main>
 <main id="calculator" hidden><h1>Subnet calculator</h1><section class="pad"><form id="calc"><label for="address">IPv4 address / prefix</label><input id="address" value="192.168.10.12/24" required><button class="primary">Calculate</button></form><div id="bits" role="img"></div><label id="split"><output for="prefix"></output><input type="range" id="prefix" min="0" max="32" aria-label="Prefix length"></label><div id="blocks"><h3><span id="blocksTitle"></span><button id="prevNet" type="button">Previous</button><button id="nextNet" type="button">Next</button></h3><div id="cells"></div></div><div id="answer"></div></section></main>
-<main id="guide" hidden><h1>Command guide</h1><section class="pad"><div id="tester"><label for="short">Try a shortcut</label><div><span aria-hidden="true">R1#</span><input id="short" value="sh ip int br" autocomplete="off" spellcheck="false"></div><output id="long" for="short"></output></div><p>This simulator supports a subset of Cisco IOS syntax. Select a device to open its console. Shorten any command, as in <code>sh ip int br</code>, or press Tab to complete it. Add ? to see what comes next, as in <code>show ip ?</code>. Filter output with <code>show run | section interface</code>. Guided labs support the commands each exercise needs.</p><details class="walkthrough"><summary>Build a Wi-Fi website lab</summary>
+<main id="guide" hidden><h1>Command guide</h1><section class="pad"><div id="tester"><label for="short">Try a shortcut</label><div><span aria-hidden="true">R1#</span><input id="short" value="sh ip int br" autocomplete="off" spellcheck="false"></div><output id="long" for="short"></output></div><p>This simulator supports a subset of Cisco IOS syntax. Select a device to open its console. Shorten any command, as in <code>sh ip int br</code>, or press Tab to complete it. Add ? to see what comes next, as in <code>show ip ?</code>. Filter output with <code>show run | section interface</code>. Guided labs accept the same commands.</p><details class="walkthrough"><summary>Build a Wi-Fi website lab</summary>
 <ol>
 <li>Add a Wi-Fi router, a laptop and a server. Connect the server to the router with a cable.</li>
 <li>Select the router’s connected Ethernet port. Enter <code>ip address 10.2.0.1 255.255.255.0</code>, then <code>no shutdown</code>. In Wi-Fi settings, set the DHCP DNS server to <code>10.2.0.10</code> and apply.</li>
@@ -72,4 +72,4 @@
 <label id="finder">Find a command<input id="find" type="search" placeholder="vlan, ospf, nat" autocomplete="off"></label><div id="jump" aria-label="Command groups"></div><div id="reference"></div></section></main>
 <dialog id="ask" aria-labelledby="askTitle"><form method="dialog"><h2 id="askTitle"></h2><div class="pad"><p id="askText"></p><input id="askInput" maxlength="40" autocomplete="off" aria-labelledby="askTitle"><div class="actions"><button type="button" id="askCancel">Cancel</button><button value="ok" id="askOk" class="primary"></button></div></div></form></dialog>
 <dialog id="results"><h2>Connectivity test<button onclick="this.closest('dialog').close()" aria-label="Close">×</button></h2><div class="pad" id="pairs"></div></dialog>
-<script src="hardware.js"></script><script src="ios.js"></script><script src="lab.js"></script><script src="routing.js"></script><script src="forwarding.js"></script><script src="player.js"></script><script src="services.js"></script><script src="studio.js"></script></body></html>
+<script src="hardware.js"></script><script src="ios.js"></script><script src="routing.js"></script><script src="forwarding.js"></script><script src="services.js"></script><script src="simulator.js"></script><script src="bench.js"></script><script src="labs.js"></script><script src="lab.js"></script><script src="player.js"></script><script src="studio.js"></script></body></html>

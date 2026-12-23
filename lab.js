@@ -1,15 +1,4 @@
 const $ = id => document.getElementById(id);
-const names=['R1','SW1','PC1','PC2','PC3'];
-const ips=['192.168.10.1','Layer 2 switch','192.168.10.11','192.168.10.12','192.168.20.13'];
-const ports=['Gi0/1','','Fa0/1','Fa0/2','Fa0/3'];
-const points=[[420,46],[420,151],[139,277],[420,277],[701,277]];
-const initial=()=>({vlans:{1:'default'},assigned:[1,1,1,1,1],up:[true,true,true,true,true],access:[],router:true});
-let state=initial(),selected=1,mode='',target,historyList=[],cursor=0;
-const goals=['Create VLAN 10 for Engineering','Create VLAN 20 for Sales','Assign Fa0/1 and Fa0/2 to VLAN 10','Assign Fa0/3 to VLAN 20'];
-const access=(port,vlan)=>['interface fa0/'+port,'switchport mode access','switchport access vlan '+vlan,'no shutdown','exit'];
-const examples=[['vlan 10','name Engineering'],['vlan 20','name Sales'],[...access(1,10),...access(2,10)],access(3,20)];
-const repairGoals=['Bring the R1 uplink online','Enable switch port Fa0/1','Move Fa0/2 back to VLAN 10','Restore connectivity between PC1 and PC2'];
-const repairExamples=[['interface gi0/0','no shutdown'],['interface fa0/1','no shutdown'],access(2,10),['show vlan brief']];
 function load(key){
  try{return JSON.parse(localStorage.getItem('subnetlab:'+key))}catch{return null}
 }
@@ -17,23 +6,6 @@ function save(key,data){
  try{localStorage.setItem('subnetlab:'+key,JSON.stringify(data))}
  catch{$('storage').textContent='Unable to save'}
 }
-const sessions=load('labs')||[initial(),repairState()];
-function repairState(){
- const s=initial();
- s.vlans={1:'default',10:'Engineering',20:'Sales'};
- s.assigned=[10,1,10,20,20];s.access=[true,false,true,true,true];
- s.router=false;s.up[2]=false;
- return s;
-}
-let lab=0,doneBefore,wiredBefore=[];
-$('lab').onchange=()=>{
- lab=Number($('lab').value);state=sessions[lab];
- $('heading').textContent=lab?'Restore connectivity':'VLAN segmentation';
- $('brief').textContent=lab?'Find the disabled links and misplaced port. Restore Engineering access to R1 while keeping Sales isolated.':'Separate the Engineering and Sales teams into two VLANs on SW1.';
- $('tip').hidden=true;$('hint').lastChild.textContent='Show hint';
- select(1);
-};
-$('nextLab').onclick=()=>{$('lab').value='1';$('lab').onchange()};
 function row(a,b){return '<div class="row"><strong>'+a+'</strong><span>'+b+'</span></div>'}
 const say=(el,text,style='')=>{
  for(const line of text.split('\n')){
@@ -92,16 +64,16 @@ $('lights').onclick=()=>{
 };
 $('lights').setAttribute('aria-pressed',document.documentElement.dataset.theme==='dark');
 // Grid of pings. test(from,to) returns an error message, or nothing when the ping succeeds.
-function reachGrid(names,test,replay){
+function reachGrid(names,test){
  const faults=[];let good=0;
  const rows=names.map((a,i)=>'<tr><th scope="row">'+a+'</th>'+names.map((b,j)=>{
  if(i===j)return '<td></td>';
  const error=test(i,j);if(error)faults.push([a+' to '+b,error]);else good++;
  const label=a+' to '+b+': '+(error||'reachable');
  const mark=`style="--n:${i+j}" class="${error?'no':'yes'}" title="${label}" aria-label="${label}"`;
- return replay?`<td><button ${mark} data-from="${i}" data-to="${j}">${error?'✕':'✓'}</button></td>`:`<td><span role="img" ${mark}>${error?'✕':'✓'}</span></td>`;
+ return `<td><button ${mark} data-from="${i}" data-to="${j}">${error?'✕':'✓'}</button></td>`;
  }).join('')+'</tr>').join('');
- return `<p class="tally"><strong>${good} of ${good+faults.length}</strong> pings succeed${replay?'. Select one to replay it.':''}</p><div class="grid"><table><thead><tr><td></td>${names.map(n=>'<th scope="col">'+n+'</th>').join('')}</tr></thead><tbody>${rows}</tbody></table></div>`
+ return `<p class="tally"><strong>${good} of ${good+faults.length}</strong> pings succeed. Select one to replay it.</p><div class="grid"><table><thead><tr><td></td>${names.map(n=>'<th scope="col">'+n+'</th>').join('')}</tr></thead><tbody>${rows}</tbody></table></div>`
  +(faults.length?'<h3>Why pings fail</h3>'+faults.map(f=>row(...f)).join(''):'');
 }
 document.querySelectorAll('nav button').forEach(btn=>btn.onclick=()=>{
@@ -114,135 +86,64 @@ document.querySelectorAll('nav button').forEach(btn=>btn.onclick=()=>{
  const root=document.documentElement;root.classList.add('paging');
  document.startViewTransition(show).finished.finally(()=>root.classList.remove('paging'));
 });
-function up(i){return state.up[i] && (i!==0 || state.router)}
-function reachable(a,b){
- return a===b || (up(a)&&up(b)&&state.assigned[a]===state.assigned[b]&&ips[a].split('.')[2]===ips[b].split('.')[2]);
+// Guided labs run on the same engine, console and mat as the Builder.
+let lab=0,lan,chosen,doneBefore,wiredBefore={};
+const labWorld=simulator(()=>lan),labFacts=labKit(labWorld),labCli=deviceConsole(labWorld),labMat=topologyMat($('diagram'),labWorld,true);
+function freshLab(i){lan=blankNetwork(labs[i].title);labs[i].build(labWorld);return lan}
+// Labs saved before they moved to the Builder's engine kept one array entry per device.
+function upgradeLab(old,i){
+ const [router,sw]=freshLab(i).nodes;
+ sw.vlans=old.vlans;router.ports[0].up=old.router;
+ [[0,'Gi0/1'],[2,'Fa0/1'],[3,'Fa0/2'],[4,'Fa0/3']].forEach(([k,name])=>Object.assign(sw.ports.find(p=>p.name===name),{v:old.assigned[k],up:old.up[k]}));
+ return lan;
 }
-function node(i){
- const [x,y]=points[i],active=i===selected;
- const [router,sw,pc]=hardware;
- return `<g class="node ${active?'picked':''} ${i!==1&&!up(i)?'idle':''}" tabindex="0" role="button" aria-label="Select ${names[i]}" data-id="${i}" transform="translate(${x} ${y})">
- <rect class="ring" x="-50" y="-34" width="100" height="68" rx="6"/>
- <g transform="scale(.83)">${i===0?router:i===1?sw:pc}</g>
- <g transform="translate(${i<2?'130 -18':'0 38'})">${nameTag(names[i],ips[i])}</g></g>`;
-}
-function render(){
- save("labs",sessions);save("exercise",lab);
- const links=[0,2,3,4].map(i=>{
- const [x,y]=points[i],d=i===0?'M420 77V120':`M${420+(i-3)*30} 182 V209 H${x} V245`;
- return `<g data-wire="${i}">${cord(d,up(i)?'':'down',vlanTint(state.assigned[i]))}${up(i)?'<path class="flow" d="'+d+'" pathLength="100"/>':''}
- <text class="port" x="${x+13}" y="${i?234:103}">${ports[i]}${i?' · V'+state.assigned[i]:''}</text></g>`;
- }).join('');
- $('diagram').innerHTML=links+names.map((_,i)=>node(i)).join('');
- $('vlanKey').innerHTML=Object.entries(state.vlans).filter(([v])=>v>1).slice(0,4).map(([v,name])=>`<span><b style="border-color:${vlanTint(+v)}"></b>${v} ${name}</span>`).join('');
- // Re-lay a cable when its VLAN or link state changes.
- const wired=[0,2,3,4].map(i=>[i,lab,state.assigned[i],up(i)].join());
- if(!calm())wired.forEach((key,k)=>{const old=wiredBefore[k];if(old&&old!==key&&old.split(',')[1]===''+lab)$('diagram').querySelectorAll('[data-wire="'+key.split(',')[0]+'"] :is(.cable:not(.down),.shine:not(.down))').forEach(el=>unroll(el))});
- wiredBefore=wired;
- const assigned=(i,v)=>state.access[i]&&state.assigned[i]===v&&up(i);
- const checks=lab?[up(0)&&state.assigned[0]===10,up(2),assigned(3,10),reachable(2,3)&&reachable(0,2)&&!reachable(2,4)]:[!!state.vlans[10],!!state.vlans[20],assigned(2,10)&&assigned(3,10),assigned(4,20)];
- const fresh=checks.map((x,i)=>x&&doneBefore?.lab===lab&&!doneBefore.checks[i]);doneBefore={lab,checks};
- const n=checks.filter(Boolean).length,next=checks.findIndex(x=>!x);
- $('score').textContent=n+'/4';$('progress').style.width=n*25+'%';
- $('nextLab').hidden=!!lab||n!==4;
- if(n===4&&fresh.some(Boolean)&&!calm())[1,0,2,3,4].forEach((i,k)=>$('diagram').querySelector('[data-id="'+i+'"] .ring').animate([{stroke:'#8df0b8',strokeWidth:12,opacity:1},{stroke:'#8df0b8',strokeWidth:2,opacity:0}],{duration:700,delay:k?250:0,easing:'ease-out'}));
- $('steps').innerHTML=(lab?repairGoals:goals).map((g,i)=>`<div class="task ${checks[i]?'done':i===next?'next':''} ${fresh[i]?'fresh':''}"><span>${checks[i]?'✓':i+1}</span>${g}</div>`).join('');
- const device=lab&&next===0&&!state.router?0:1;
- let hint=(lab?repairExamples:examples)[next];
- if(lab&&next===0&&state.router)hint=['interface gi0/1','no shutdown','switchport access vlan 10'];
- if(lab&&next===3)hint=['show vlan brief','Check Fa0/1 and Fa0/2 in VLAN 10, Fa0/3 in VLAN 20.'];
- const start=selected!==device||!mode?['enable','configure terminal']:mode==='exec'?['configure terminal']:mode==='config'?[]:['exit'];
- $('tip').textContent=next<0?'Lab complete! Test connectivity.':['Select '+names[device],...(lab&&next===3?['end']:start),...hint].join('\n');
- const i=selected;
- $('details').innerHTML='<h3>'+names[i]+' · '+(i===0?'Router':i===1?'Switch':'Workstation')+'</h3>'+(i===1?[0,2,3,4].map(k=>row(ports[k]+' → '+names[k],(up(k)?'Up':'Down')+' · VLAN '+state.assigned[k])).join(''):row('IPv4',ips[i]+'/24')+row('Switch port',ports[i])+row('VLAN',state.assigned[i])+row('Link',up(i)?'Up':'Down'));
- $('session').textContent=names[i];
- $('prompt').textContent=names[i]+({'':'>',exec:'#',config:'(config)#',vlan:'(config-vlan)#',port:'(config-if)#'}[mode]);
-}
-function select(i){
- selected=i;mode='';cursor=historyList.length;
- $('cmd').value='';$('log').textContent='';say($('log'),'Connected to '+names[i]+'. Type ? for commands, Tab to complete.');
- render();$('cmd').focus({preventScroll:true});
-}
-$('diagram').onclick=e=>{const n=e.target.closest('.node');if(n)select(+n.dataset.id)};
-$('diagram').onkeydown=e=>{if(e.key==='Enter'||e.key===' ')e.target.closest('.node')?.dispatchEvent(new MouseEvent('click',{bubbles:true}))};
-function execute(typed){
- const full=ios.expand(typed,mode,selected===0?'r':selected===1?'s':'p');
- if(full.error)return full.error;
- const raw=full.text;
- const c=raw.toLowerCase().replace(/\s+/g,' '), sw=selected===1,pc=selected>1;
- const invalid='% Unsupported command in this mode. Type ? for help.';
- if(c==='?')return pc?'ipconfig · ping <address>':({
- '':'enable · show ip interface brief · ping <address>',
- exec:'configure terminal · show running-config · show ip interface brief · exit',
- config:'interface <port> · exit · end'+(sw?' · vlan <id>':''),
- vlan:'name <label> · exit · end',port:'shutdown · no shutdown · exit · end'+(sw?' · switchport mode access · switchport access vlan <id>':'')
- })[mode]+(sw&&!['config','port','vlan'].includes(mode)?' · show vlan brief':'');
- if(pc&&c==='ipconfig')return 'IPv4 address: '+ips[selected]+'\nSubnet mask: 255.255.255.0';
- if(!sw&&c.startsWith('ping ')){
- const to=ips.indexOf(c.slice(5));
- return to>=0&&to!==1&&reachable(selected,to)?'Reply from '+ips[to]+': 32 bytes, time<1ms':'Destination unreachable.';
- }
- if(pc)return invalid;
- if(c==='exit'){mode=({port:'config',vlan:'config',config:'exec',exec:'','':''})[mode];return}
- if(c==='end'&&mode){mode='exec';return}
- if(!mode&&['enable','en'].includes(c)){mode='exec';return}
- if(mode==='exec'&&['configure terminal','conf t'].includes(c)){mode='config';return}
- const indexes=sw?[0,2,3,4]:[0];
- if(!mode||mode==='exec'){
- if(sw&&c==='show vlan brief')return 'ID    Name                 Ports\n'+Object.entries(state.vlans).map(([v,name])=>v.padEnd(6)+name.padEnd(21)+indexes.filter(i=>state.assigned[i]===+v).map(i=>ports[i]).join(', ')).join('\n');
- if(['show ip interface brief','sh ip int br'].includes(c))return indexes.map(i=>(sw?ports[i]:'Gi0/0')+'   '+(sw?'unassigned':ips[0])+'   '+(up(i)?'up':'down')).join('\n');
- if(mode==='exec'&&c==='show running-config')return (sw?Object.entries(state.vlans).map(([v,n])=>'vlan '+v+'\n name '+n+'\n').join(''):'')+indexes.map(i=>'interface '+(sw?ports[i]:'Gi0/0')+'\n '+(sw?(state.access[i]?'switchport mode access\n ':'')+'switchport access vlan '+state.assigned[i]:'ip address '+ips[0]+' 255.255.255.0')+'\n '+((sw?state.up[i]:state.router)?'no shutdown':'shutdown')).join('\n');
- }
- if(['config','port','vlan'].includes(mode)){
- if(sw&&/^vlan \d+$/.test(c)){
- const v=Number(c.slice(5));if(v<1||v>4094)return '% VLAN range is 1–4094';
- target=v;state.vlans[v]??='VLAN'+String(v).padStart(4,'0');mode='vlan';return
- }
- if(/^int(erface)? /.test(c)){
- const port=portKey(c.split(' ').slice(1).join(''));
- const i=sw?ports.findIndex(p=>p.toLowerCase()===port):port==='gi0/0'?0:-1;
- if(i<0)return '% No such interface';
- target=i;mode='port';return
- }}
- if(mode==='vlan'&&/^name [\w-]{1,32}$/.test(c)){state.vlans[target]=raw.split(/\s+/)[1];return}
- if(mode==='port'){
- if(['shutdown','no shutdown','shut','no shut'].includes(c)){
- if(sw)state.up[target]=c.startsWith('no');else state.router=c.startsWith('no');return
- }
- if(sw&&c==='switchport mode access'){state.access[target]=true;return}
- if(sw&&/^switchport access vlan \d+$/.test(c)){
- const v=Number(c.split(' ').pop());if(!state.vlans[v])return '% Create VLAN '+v+' first.';
- state.assigned[target]=v;return
- }}
- return invalid;
-}
-$('cli').onsubmit=e=>{
- e.preventDefault();const raw=$('cmd').value.trim();if(!raw)return;
- historyList.push(raw);cursor=historyList.length;
- const output=execute(raw);
- say($('log'),$('prompt').textContent+' '+raw,'typed');if(output)say($('log'),output);
- $('cmd').value='';render();$('screen').scrollTop=$('screen').scrollHeight;
+const savedLabs=load('labs')||[],sessions=labs.map((_,i)=>{const s=savedLabs[i];return s?.nodes?s:s?.assigned?upgradeLab(s,i):freshLab(i)});
+$('lab').replaceChildren(...labs.map((l,i)=>new Option(l.menu,i)));
+$('lab').onchange=()=>{
+ lab=Number($('lab').value);lan=sessions[lab];
+ $('heading').textContent=labs[lab].title;$('brief').textContent=labs[lab].brief;$('nextLab').textContent=labs[lab].next||'Next lab';
+ $('tip').hidden=true;$('hint').lastChild.textContent='Show hint';
+ labCli.forget();selectInLab(lan.nodes.find(d=>d.t===1)||lan.nodes[0]);
 };
-$('cmd').onkeydown=e=>{
- if(e.key==='Tab'&&!e.shiftKey){const done=ios.complete($('cmd').value,mode,selected===0?'r':selected===1?'s':'p');if(done){e.preventDefault();$('cmd').value=done}return}
- if(['ArrowUp','ArrowDown'].includes(e.key)){
- e.preventDefault();cursor=Math.max(0,Math.min(historyList.length,cursor+(e.key==='ArrowUp'?-1:1)));$('cmd').value=historyList[cursor]||'';
- }};
-$('screen').onclick=()=>$('cmd').focus();
-$('clear').onclick=()=>{$('log').textContent='';$('cmd').focus()};
+$('nextLab').onclick=()=>{$('lab').value=lab+1;$('lab').onchange()};
+const labTty=terminal(labCli,{form:$('cli'),input:$('cmd'),output:$('log'),screen:$('screen'),prompt:$('prompt')},()=>{render();if(labCli.path)labMat.showPath(labCli.path)});
+function selectInLab(d){chosen=d;labTty.connect(d);render();$('cmd').focus({preventScroll:true})}
+function render(){
+ save('labs',sessions);save('exercise',lab);
+ const {node,linkAt,peer,live,active,virtual}=labWorld,{goals}=labs[lab],ring=d=>$('diagram').querySelector('[data-node="'+d.id+'"] .ring');
+ labMat.draw({current:chosen});
+ $('labCounts').textContent=lan.nodes.length+' devices';
+ const vlans=Object.assign({},...lan.nodes.filter(d=>d.t===1).map(d=>d.vlans));
+ $('vlanKey').innerHTML=Object.entries(vlans).filter(([v])=>v>1).slice(0,4).map(([v,name])=>`<span><b style="border-color:${vlanTint(+v)}"></b>${v} ${escaped(name)}</span>`).join('');
+ // Re-lay a cable when its VLAN or link state changes.
+ const wires=lan.links.map(l=>labMat.tint(l)+live(l));
+ if(wiredBefore.lan===lan)wires.forEach((w,i)=>{if(w!==wiredBefore.wires[i])labMat.plugIn(i)});
+ wiredBefore={lan,wires};
+ const checks=goals.map(g=>g.done(labFacts));
+ const fresh=checks.map((x,i)=>x&&doneBefore?.lan===lan&&!doneBefore.checks[i]);doneBefore={lan,checks};
+ const n=checks.filter(Boolean).length,next=checks.indexOf(false);
+ $('score').textContent=n+'/'+goals.length;$('progress').style.width=n/goals.length*100+'%';
+ $('nextLab').hidden=next>=0||!labs[lab+1];
+ if(next<0&&fresh.some(Boolean)&&!calm())lan.nodes.forEach(d=>ring(d).animate([{stroke:'#8df0b8',strokeWidth:12,opacity:1},{stroke:'#8df0b8',strokeWidth:2,opacity:0}],{duration:700,delay:d===chosen?0:250,easing:'ease-out'}));
+ $('steps').innerHTML=goals.map((g,i)=>`<div class="task ${checks[i]?'done':i===next?'next':''} ${fresh[i]?'fresh':''}"><span>${checks[i]?'✓':i+1}</span>${g.text}</div>`).join('');
+ if(next<0)$('tip').textContent='Lab complete! Test connectivity.';
+ else{
+ const [id,...lines]=goals[next].hint(labFacts),d=node(id),level=d===chosen?labCli.level:'';
+ $('tip').textContent=[...(d===chosen?[]:['Select '+d.name]),...(d.t===2?[]:!level?['enable','configure terminal']:level==='exec'?['configure terminal']:[]),...lines].join('\n');
+ }
+ const d=chosen,wired=d.ports.map((p,i)=>[p,i,linkAt(d,i)]).filter(([p,,l])=>l||p.ip||virtual(p));
+ $('details').innerHTML='<h3>'+escaped(d.name)+' · '+types[d.model]+'</h3>'+(d.t===2?row('IPv4',d.ports[0].ip?d.ports[0].ip+'/'+d.ports[0].bits:'Unassigned')+row('Gateway',d.gateway||'None'):'')
+ +wired.map(([p,i,l])=>row(p.name+(l?' → '+escaped(node(peer(l,d)[0]).name):''),(active(d,i)?'Up':'Down')+(d.t===1?p.trunk?' · Trunk':' · VLAN '+p.v:d.t===0&&p.ip?' · '+p.ip:''))).join('');
+ $('session').textContent=d.name;$('prompt').textContent=labCli.prompt();
+}
+$('diagram').onclick=e=>{const u=e.target.closest('.unit');if(u)selectInLab(labWorld.node(+u.dataset.node))};
+$('diagram').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.target.closest('.unit')?.dispatchEvent(new MouseEvent('click',{bubbles:true}))}};
+$('clear').onclick=labTty.clear;
 $('hint').onclick=()=>{$('tip').hidden=!$('tip').hidden;$('hint').lastChild.textContent=$('tip').hidden?'Show hint':'Hide hint'};
-$('reset').onclick=async()=>{if(await ask('Reset this lab?',{text:'Every device returns to its starting configuration and the console clears.',ok:'Reset lab'})){state=sessions[lab]=lab?repairState():initial();historyList=[];select(1)}};
+$('reset').onclick=async()=>{if(await ask('Reset this lab?',{text:'Every device returns to its starting configuration and the console clears.',ok:'Reset lab'})){sessions[lab]=freshLab(lab);$('lab').onchange()}};
 $('expand').onclick=()=>document.body.classList.toggle('full');
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.body.classList.remove('full')});
-$('test').onclick=()=>{
- const hosts=[0,2,3,4];
- $('pairs').onclick=null;
- $('pairs').innerHTML=reachGrid(hosts.map(i=>names[i]),(a,b)=>{
- const x=hosts[a],y=hosts[b],down=[x,y].find(i=>!up(i));
- return reachable(x,y)?'':down!==undefined?names[down]+' link is down':state.assigned[x]!==state.assigned[y]?'Different VLANs, '+state.assigned[x]+' and '+state.assigned[y]:'Different subnets';
- });
- $('results').showModal();
-};
+$('test').onclick=()=>pingGrid(lan.nodes.filter(d=>d.t!==1),labWorld.engine,labMat.showPath);
 let shownPrefix=0;
 const dotted=n=>[24,16,8,0].map(s=>(n>>>s)&255).join('.');
 const setAddress=(n,prefix)=>{$('address').value=dotted(n)+'/'+prefix;calculate()};
@@ -280,4 +181,4 @@ function siblings(value,prefix,size,start){
 }
 $('calc').onsubmit=e=>{e.preventDefault();calculate()};
 $('prefix').oninput=()=>{$('address').value=$('address').value.split('/')[0].trim()+'/'+$('prefix').value;calculate()};
-calculate();$("lab").value=load("exercise")||0;$("lab").onchange();
+calculate();$('lab').value=load('exercise')||0;$('lab').onchange();
