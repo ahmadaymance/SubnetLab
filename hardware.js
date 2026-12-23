@@ -3,6 +3,7 @@ const nameTag=(name,sub='')=>{
   const w=name.length*8.6+16;
   return `<g class="tag"><rect class="tape" x="${-w/2}" width="${w}" height="20" rx="2"/><text class="nodeName" y="15">${name}</text><text class="sub" y="36">${sub}</text></g>`;
 };
+const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* A patch cord: shadow on the mat, jacket, then highlight. */
 const cord=(path,state='')=>`<path class="cordShadow" d="${path}"/><path class="cable ${state}" d="${path}"/><path class="shine ${state}" d="${path}"/>`;
 /* Shared device artwork, in a 110 × 78 local coordinate system. */

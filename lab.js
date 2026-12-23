@@ -25,7 +25,7 @@ function repairState(){
  s.router=false;s.up[2]=false;
  return s;
 }
-let lab=0;
+let lab=0,doneBefore;
 $('lab').onchange=()=>{
  lab=Number($('lab').value);state=sessions[lab];
  $('heading').textContent=lab?'Restore connectivity':'VLAN segmentation';
@@ -34,17 +34,24 @@ $('lab').onchange=()=>{
  select(1);
 };
 $('nextLab').onclick=()=>{$('lab').value='1';$('lab').onchange()};
-const commands=[
- ['enable','Enter privileged EXEC mode'],['configure terminal','Enter global configuration mode'],
- ['vlan 10','Create or select a VLAN on SW1'],['name Engineering','Name the current VLAN'],
- ['interface fa0/1','Select a switch port. R1 uses Gi0/0.'],['switchport mode access','Set a switch port to access mode'],
- ['switchport access vlan 10','Assign an existing VLAN'],['shutdown / no shutdown','Disable or enable the selected interface'],
- ['exit / end','Go back one level or return to privileged EXEC'],
- ['show vlan brief','List switch VLANs and ports'],['show ip interface brief','List interfaces and link states'],
- ['show running-config','Inspect the current configuration'],['ipconfig','Show PC settings'],['ping 192.168.10.12','Test simulated reachability from a PC or R1']
-];
 function row(a,b){return '<div class="row"><strong>'+a+'</strong><span>'+b+'</span></div>'}
-$('reference').innerHTML=commands.map(c=>row(...c)).join('');
+const say=(el,text,style='')=>{
+ for(const line of text.split('\n')){
+ const span=document.createElement('span');
+ span.className=style||(line.startsWith('%')?'fault':/^(Reply from|!!!!!|\[OK\])/.test(line)?'ok':'');
+ span.textContent=line+'\n';el.append(span);
+ }
+};
+const guide=[['Show and test','ue','rs'],['Configure','c','rs'],['Interface','i','rs'],['VLAN','v','s'],['OSPF and RIP','o','r'],['DHCP pool','d','r'],['Access list','a','r'],['PC, laptop and server','u','p']];
+const escaped=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+function listCommands(){
+ const words=$('find').value.toLowerCase().split(/\s+/).filter(Boolean);
+ $('reference').innerHTML=guide.map(([title,modes,kinds])=>{
+ const rows=iosGrammar.filter(g=>[...g.modes].some(m=>modes.includes(m))&&!(modes!=='c'&&'ivoda'.includes(modes)&&g.modes.includes('c'))&&[...g.kinds].some(k=>kinds.includes(k))&&words.every(w=>(g.text+' '+g.help).toLowerCase().includes(w)));
+ return rows.length?'<section class="group"><h3>'+title+'</h3>'+rows.map(g=>row(escaped(g.text).replace(/&lt;[^>]+>/g,'<var>$&</var>'),escaped(g.help)+(g.kinds==='r'?' <small>Router</small>':g.kinds==='s'?' <small>Switch</small>':''))).join('')+'</section>':'';
+ }).join('')||'<p>No command matches. Try a shorter word, such as vlan or nat.</p>';
+}
+$('find').oninput=listCommands;listCommands();
 lucide.createIcons();
 document.querySelectorAll('nav button').forEach(btn=>btn.onclick=()=>{
  document.querySelectorAll('main').forEach(m=>m.hidden=m.id!==btn.dataset.page);
@@ -72,10 +79,11 @@ function render(){
  $('diagram').innerHTML=links+names.map((_,i)=>node(i)).join('');
  const assigned=(i,v)=>state.access[i]&&state.assigned[i]===v&&up(i);
  const checks=lab?[up(0)&&state.assigned[0]===10,up(2),assigned(3,10),reachable(2,3)&&reachable(0,2)&&!reachable(2,4)]:[!!state.vlans[10],!!state.vlans[20],assigned(2,10)&&assigned(3,10),assigned(4,20)];
+ const fresh=checks.map((x,i)=>x&&doneBefore?.lab===lab&&!doneBefore.checks[i]);doneBefore={lab,checks};
  const n=checks.filter(Boolean).length,next=checks.findIndex(x=>!x);
  $('score').textContent=n+'/4';$('progress').style.width=n*25+'%';
  $('nextLab').hidden=!!lab||n!==4;
- $('steps').innerHTML=(lab?repairGoals:goals).map((g,i)=>`<div class="task ${checks[i]?'done':i===next?'next':''}"><span>${checks[i]?'✓':i+1}</span>${g}</div>`).join('');
+ $('steps').innerHTML=(lab?repairGoals:goals).map((g,i)=>`<div class="task ${checks[i]?'done':i===next?'next':''} ${fresh[i]?'fresh':''}"><span>${checks[i]?'✓':i+1}</span>${g}</div>`).join('');
  const device=lab&&next===0&&!state.router?0:1;
  let hint=(lab?repairExamples:examples)[next];
  if(lab&&next===0&&state.router)hint=['interface gi0/1','no shutdown','switchport access vlan 10'];
@@ -89,12 +97,15 @@ function render(){
 }
 function select(i){
  selected=i;mode='';cursor=historyList.length;
- $('cmd').value='';$('log').textContent='Connected to '+names[i]+'. Type ? for available commands.\n';
+ $('cmd').value='';$('log').textContent='';say($('log'),'Connected to '+names[i]+'. Type ? for commands, Tab to complete.');
  render();$('cmd').focus({preventScroll:true});
 }
 $('diagram').onclick=e=>{const n=e.target.closest('.node');if(n)select(+n.dataset.id)};
 $('diagram').onkeydown=e=>{if(e.key==='Enter'||e.key===' ')e.target.closest('.node')?.dispatchEvent(new MouseEvent('click',{bubbles:true}))};
-function execute(raw){
+function execute(typed){
+ const full=ios.expand(typed,mode,selected===0?'r':selected===1?'s':'p');
+ if(full.error)return full.error;
+ const raw=full.text;
  const c=raw.toLowerCase().replace(/\s+/g,' '), sw=selected===1,pc=selected>1;
  const invalid='% Unsupported command in this mode. Type ? for help.';
  if(c==='?')return pc?'ipconfig · ping <address>':({
@@ -125,7 +136,7 @@ function execute(raw){
  target=v;state.vlans[v]??='VLAN'+String(v).padStart(4,'0');mode='vlan';return
  }
  if(/^int(erface)? /.test(c)){
- const port=c.split(' ').slice(1).join('').replace('fastethernet','fa').replace('gigabitethernet','gi');
+ const port=portKey(c.split(' ').slice(1).join(''));
  const i=sw?ports.findIndex(p=>p.toLowerCase()===port):port==='gi0/0'?0:-1;
  if(i<0)return '% No such interface';
  target=i;mode='port';return
@@ -146,10 +157,11 @@ $('cli').onsubmit=e=>{
  e.preventDefault();const raw=$('cmd').value.trim();if(!raw)return;
  historyList.push(raw);cursor=historyList.length;
  const output=execute(raw);
- $('log').textContent+=$('prompt').textContent+' '+raw+'\n'+(output?output+'\n':'');
+ say($('log'),$('prompt').textContent+' '+raw,'typed');if(output)say($('log'),output);
  $('cmd').value='';render();$('screen').scrollTop=$('screen').scrollHeight;
 };
 $('cmd').onkeydown=e=>{
+ if(e.key==='Tab'&&!e.shiftKey){const done=ios.complete($('cmd').value,mode,selected===0?'r':selected===1?'s':'p');if(done){e.preventDefault();$('cmd').value=done}return}
  if(['ArrowUp','ArrowDown'].includes(e.key)){
  e.preventDefault();cursor=Math.max(0,Math.min(historyList.length,cursor+(e.key==='ArrowUp'?-1:1)));$('cmd').value=historyList[cursor]||'';
  }};
@@ -163,6 +175,7 @@ $('test').onclick=()=>{
  $('pairs').innerHTML='<p>Simulated ping · No inter-VLAN routing</p>'+[[2,3],[2,4],[3,4],[0,2],[0,3],[0,4]].map(([a,b])=>row(names[a]+' → '+names[b],reachable(a,b)?'<em class="good">Reachable</em>':'<em class="bad">Unreachable</em>')).join('');
  $('results').showModal();
 };
+let shownPrefix=0;
 function calculate(){
  const input=$('address').value.trim();
  const [ip,prefix]=input.split('/'),octets=ip.split('.').map(Number);
@@ -170,6 +183,8 @@ function calculate(){
  $('bits').hidden=$('split').hidden=false;$('prefix').value=prefix;
  $('bits').setAttribute('aria-label',+prefix+' network bits, '+(32-prefix)+' host bits');
  $('bits').innerHTML=octets.map((o,k)=>'<div class="octet">'+[...o.toString(2).padStart(8,'0')].map((b,j)=>`<i class="${k*8+j<prefix?'net':''}">${b}</i>`).join('')+'<span>'+o+'</span></div>').join('');
+ if(!calm())[...$('bits').querySelectorAll('i')].slice(Math.min(shownPrefix,prefix),Math.max(shownPrefix,prefix)).forEach((el,i)=>el.animate([{transform:'scaleY(.3)'},{transform:'scaleY(1)'}],{duration:220,delay:i*14,fill:'backwards',easing:'ease-out'}));
+ shownPrefix=+prefix;
  $('split').querySelector('output').innerHTML='<b>'+(+prefix)+'</b> network bits <b>'+(32-prefix)+'</b> host bits';
  const size=2**(32-prefix),start=Math.floor(octets.reduce((a,x)=>256*a+x,0)/size)*size;
  const format=n=>[24,16,8,0].map(s=>(n>>>s)&255).join('.');

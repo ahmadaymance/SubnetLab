@@ -1,5 +1,5 @@
 // IPv4 forwarding and DHCP for the local topology. No host network access.
-function networkEngine({network,segment,linkAt,live,valid,number,subnet}){
+function networkEngine({network,segment,active,valid,number,subnet}){
  const dotted=n=>[24,16,8,0].map(s=>(n>>>s)&255).join('.');
  const mask=bits=>dotted(2**32-2**(32-bits));
  function prefix(ip,m){
@@ -10,7 +10,7 @@ function networkEngine({network,segment,linkAt,live,valid,number,subnet}){
    if(number(ip)%2**(32-n))return null;
    return {ip,bits:n};
  }
- const routing=routingLab({network,segment,live,linkAt,valid,number,subnet,dotted});
+ const routing=routingLab({network,segment,active,valid,number,subnet,dotted});
  const {routes}=routing;
  function trace(origin,ip,protocol='icmp',host=''){
    let answer;

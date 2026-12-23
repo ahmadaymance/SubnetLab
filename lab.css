@@ -21,7 +21,10 @@ em{font-style:normal}
 header{display:flex;align-items:stretch;height:var(--bar);padding:0 20px;gap:40px;background:var(--panel);border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:10px;font-size:21px;font-weight:700}
 .brand span{margin-left:-10px;font-weight:400}
-.brand svg{width:26px;height:26px}
+.brand svg{width:34px;height:34px}
+.markTop{animation:dock .55s cubic-bezier(.2,.8,.3,1) backwards;--from:14px}
+.markBottom{animation:dock .55s cubic-bezier(.2,.8,.3,1) backwards;--from:-14px}
+@keyframes dock{from{transform:translateX(var(--from));opacity:0}}
 nav{display:flex;gap:4px}
 nav button{height:100%;padding:0 14px;border:0;border-radius:0;background:none;color:var(--soft);border-block:4px solid transparent}
 nav button:hover{background:var(--page);color:var(--ink)}
@@ -99,6 +102,9 @@ h2 button{margin-left:auto;padding:7px;border-color:transparent;background:none}
 .cable.held{stroke:var(--cord);stroke-width:6}
 .flow{fill:none;stroke:var(--cord);stroke-width:5;filter:drop-shadow(0 0 4px #ffc72ecc);stroke-linecap:round;stroke-dasharray:4 96;animation:transmit 2.8s linear infinite}
 @keyframes transmit{to{stroke-dashoffset:-100}}
+.trail{fill:none;stroke:#8df0b8;stroke-width:6;stroke-linecap:butt;pointer-events:none;filter:drop-shadow(0 0 5px #8df0b8)}
+.trail.reply{stroke:var(--cord)}
+.trail.lost{stroke:#ff8b73}
 .unit,.node{cursor:pointer;outline:none}
 .ring{fill:transparent;stroke:transparent;stroke-width:2.5;transition:stroke .15s,fill .15s}
 .unit:hover .ring,.node:hover .ring{stroke:#ffffff80}
@@ -122,6 +128,11 @@ h2 button{margin-left:auto;padding:7px;border-color:transparent;background:none}
 #prompt,#ps{color:var(--cord)}
 #cmd,#input{flex:1;min-width:0;padding:0 8px;border:0;background:none;caret-color:var(--cord)}
 
+#output span,#log span{color:#c3d3d6}
+#output .typed,#log .typed{color:#fff}
+#output .fault,#log .fault{color:#ffa48f}
+#output .ok,#log .ok{color:#8df0b8}
+
 /* Guided labs */
 #lab{margin:0 0 2px -10px;padding:2px 8px;border-color:transparent;background:none;color:var(--soft)}
 #lab:hover{border-color:var(--line)}
@@ -132,6 +143,10 @@ h2 button{margin-left:auto;padding:7px;border-color:transparent;background:none}
 .next{color:var(--ink);font-weight:600}
 .next span{background:var(--cord);border-color:#d9a30f}
 .done span{background:var(--up);border-color:var(--up);color:#fff}
+.fresh span{animation:stamp .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes stamp{from{transform:scale(2.2);opacity:0}}
+#nextLab{animation:arrive .4s ease-out}
+@keyframes arrive{from{transform:translateY(8px);opacity:0}}
 #hint,#nextLab{width:100%;margin-top:10px;justify-content:center}
 #tip{margin:10px 0 0;padding:12px;border-radius:5px;background:var(--cord-soft);font:13px/1.65 var(--mono);white-space:pre-wrap}
 #details h3{margin:0 0 6px;font-size:19px}
@@ -161,8 +176,13 @@ h2 button{margin-left:auto;padding:7px;border-color:transparent;background:none}
 #answer .row strong{color:var(--soft);font-weight:400}
 #answer .row span{color:var(--ink);font-size:22px;font-weight:600;overflow-wrap:anywhere}
 #guide section>p{max-width:70ch;margin-top:0}
-#reference h3{margin:32px 0 8px;font-size:20px}
-#reference .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:baseline}
+#finder{position:sticky;top:0;z-index:1;display:block;margin:28px -24px 0;padding:14px 24px;background:var(--panel);border-block:1px solid var(--line);font-weight:600}
+#find{display:block;width:100%;margin-top:6px;font-weight:400;font-size:17px}
+#guide #reference section{padding:0;border:0}
+#reference h3{margin:28px 0 6px;font-size:20px}
+#reference .row{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:baseline}
+#reference var{color:#1f5fa8;font-style:normal}
+#reference small{margin-left:6px;padding:1px 7px;border-radius:3px;background:var(--page);color:var(--ink);font-size:13px}
 #reference strong,code{font:14px/1.5 var(--mono);overflow-wrap:anywhere}
 .walkthrough{margin:20px 0;padding:14px 18px;border-radius:5px;background:var(--page)}
 .walkthrough summary{font-weight:700;cursor:pointer}
@@ -171,6 +191,7 @@ h2 button{margin-left:auto;padding:7px;border-color:transparent;background:none}
 
 /* Results */
 dialog{width:min(460px,94vw);padding:0;border:0;border-radius:6px;color:var(--ink);background:var(--panel)}
+dialog[open]{animation:arrive .22s ease-out}
 dialog::backdrop{background:#0b2126b3}
 dialog h2{border-bottom:1px solid var(--line)}
 dialog h2 button{font-size:20px;line-height:1;padding:6px 10px}
@@ -208,6 +229,7 @@ dialog h2 button{font-size:20px;line-height:1;padding:6px 10px}
   .port{font-size:19px}
   #calculator,#guide{padding:24px 14px 48px}
   #calculator section,#guide section{padding:16px}
+  #finder{margin-inline:-16px;padding-inline:16px}
   #answer{grid-template-columns:1fr}
   #bits{grid-template-columns:1fr 1fr;row-gap:16px}
   .canvas{--edge:5px}

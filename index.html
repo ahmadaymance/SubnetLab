@@ -1,8 +1,10 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SubnetLab · Network simulator</title>
+<meta name="description" content="Build networks, practice Cisco-style commands and watch packets move, all in your browser."><meta name="theme-color" content="#1d5a64">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/icon-180.png">
 <link rel="stylesheet" href="lab.css"><script src="assets/lucide.min.js"></script><link rel="stylesheet" href="studio.css"></head>
 <body>
-<header><div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true" fill="currentColor"><path d="M12 2h27l-6 8H16l-3 4h10l-6 8H5Q-1 22 2 16Z"/><path d="M28 38H1l6-8h17l3-4H17l6-8h12q6 0 3 6Z" transform="translate(0 0)"/></svg>Subnet<span>Lab</span></div>
+<header><div class="brand"><svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="9" fill="#1d5a64"/><g transform="translate(8 7.5) scale(.82)"><path class="markTop" fill="#fff" d="M12 2h27l-6 8H16l-3 4h10l-6 8H5Q-1 22 2 16Z"/><path class="markBottom" fill="#ffc72e" d="M28 38H1l6-8h17l3-4H17l6-8h12q6 0 3 6Z"/></g></svg>Subnet<span>Lab</span></div>
 <nav><button class="active" data-page="studio"><i data-lucide="blocks"></i>Builder</button><button data-page="workspace"><i data-lucide="network"></i>Guided labs</button><button data-page="calculator"><i data-lucide="calculator"></i>Subnet calculator</button><button data-page="guide"><i data-lucide="book-open"></i>Command guide</button></nav>
 <div class="online"><i data-lucide="circle-check"></i> <span id="storage">Saved locally</span></div></header>
 <main id="studio">
@@ -48,7 +50,7 @@
 <section><h2><i data-lucide="cpu"></i>Device inspector</h2><div class="pad" id="details"></div></section></aside></div>
 </main>
 <main id="calculator" hidden><h1>Subnet calculator</h1><section class="pad"><form id="calc"><label for="address">IPv4 address / prefix</label><input id="address" value="192.168.10.12/24" required><button class="primary">Calculate</button></form><div id="bits" role="img"></div><label id="split"><output for="prefix"></output><input type="range" id="prefix" min="0" max="32" aria-label="Prefix length"></label><div id="answer"></div></section></main>
-<main id="guide" hidden><h1>Command guide</h1><section class="pad"><p>This simulator supports a subset of Cisco IOS syntax. Select a device in the topology to open its console. Enter ? for commands in the current mode. Use ↑ and ↓ for history. Progress saves in this browser. The builder also supports the commands below for custom networks.</p><details class="walkthrough"><summary>Build a Wi-Fi website lab</summary>
+<main id="guide" hidden><h1>Command guide</h1><section class="pad"><p>This simulator supports a subset of Cisco IOS syntax. Select a device to open its console. Shorten any command, as in <code>sh ip int br</code>, or press Tab to complete it. Add ? to see what comes next, as in <code>show ip ?</code>. Filter output with <code>show run | section interface</code>. Guided labs support the commands each exercise needs.</p><details class="walkthrough"><summary>Build a Wi-Fi website lab</summary>
 <ol>
 <li>Add a Wi-Fi router, a laptop and a server. Connect the server to the router with a cable.</li>
 <li>Select the router’s connected Ethernet port. Enter <code>ip address 10.2.0.1 255.255.255.0</code>, then <code>no shutdown</code>. In Wi-Fi settings, set the DHCP DNS server to <code>10.2.0.10</code> and apply.</li>
@@ -56,6 +58,14 @@
 <li>On the laptop, select the SSID and choose Join &amp; request DHCP. Test <code>nslookup portal.lab</code> and <code>http portal.lab</code>.</li>
 <li>Open Simulation, select HTTP and enter <code>portal.lab</code>. Use Step to follow the DNS lookup and TCP handshake. Choose the Wi-Fi example to explore firewall filtering.</li>
 </ol>
-<p>Wi-Fi links model open networks. Association playback replays the selected connection. All traffic and page content stay within the simulator.</p></details><div id="reference"></div></section></main>
+<p>Wi-Fi links model open networks. Association playback replays the selected connection. All traffic and page content stay within the simulator.</p></details><details class="walkthrough"><summary>Route between VLANs with one router port</summary>
+<ol>
+<li>Connect a router to a switch, and two PCs to the switch.</li>
+<li>On the switch, create <code>vlan 10</code> and <code>vlan 20</code>. Put each PC’s port in one of them with <code>switchport access vlan 10</code>.</li>
+<li>On the switch port that faces the router, enter <code>switchport mode trunk</code>.</li>
+<li>On the router, enter <code>interface gi0/0.10</code>, <code>encapsulation dot1q 10</code> and <code>ip address 192.168.10.1 255.255.255.0</code>. Repeat for VLAN 20.</li>
+<li>Give each PC an address in its VLAN and the matching router address as its gateway. Then ping across.</li>
+</ol></details>
+<label id="finder">Find a command<input id="find" type="search" placeholder="vlan, ospf, nat" autocomplete="off"></label><div id="reference"></div></section></main>
 <dialog id="results"><h2>Connectivity test<button onclick="this.closest('dialog').close()" aria-label="Close">×</button></h2><div class="pad" id="pairs"></div></dialog>
-<script src="hardware.js"></script><script src="lab.js"></script><script src="routing.js"></script><script src="forwarding.js"></script><script src="player.js"></script><script src="services.js"></script><script src="studio.js"></script></body></html>
+<script src="hardware.js"></script><script src="ios.js"></script><script src="lab.js"></script><script src="routing.js"></script><script src="forwarding.js"></script><script src="player.js"></script><script src="services.js"></script><script src="studio.js"></script></body></html>
